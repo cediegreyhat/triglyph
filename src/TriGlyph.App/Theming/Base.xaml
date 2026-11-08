@@ -18,6 +18,13 @@
     <FontFamily x:Key="AppFontFamily">Segoe UI Variable, Segoe UI</FontFamily>
     <FontFamily x:Key="MonoFontFamily">Consolas, Cascadia Mono, monospace</FontFamily>
 
+    <Style TargetType="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+
     <!-- Double-bezel card: outer shell holds a hairline ring, inner core carries the
          content. Reads as machined hardware rather than a flat panel. -->
     <Style x:Key="Card" TargetType="Border">
