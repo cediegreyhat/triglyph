@@ -221,6 +221,9 @@ namespace TriGlyph.App.Services
             State.Source = result.SourceName ?? "-";
             State.IsStale = result.IsStale;
 
+            // Keep the "Recent Activity" log live on every tick, like the TEMP readout.
+            State.AppendLog($"{DateTimeOffset.Now:HH:mm:ss}  {result.Message}");
+
             Ticked?.Invoke(result);
         }
     }
