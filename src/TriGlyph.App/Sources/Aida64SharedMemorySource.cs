@@ -162,27 +162,45 @@ namespace TriGlyph.App.Sources
             return readings;
         }
 
+        // Cache the file-mapping handle and view across reads. AIDA64 backs its
+        // shared-memory section with a kernel driver (kerneld_x64.sys) whose
+        // MmUnmapIoSpace path faults (PAGE_FAULT_IN_NONPAGED_AREA, 0x50) when
+        // UnmapViewOfFile is called while the driver is still active. Mapping
+        // once and never explicitly unmapping avoids the buggy unmap path; the
+        // OS reclaims the view during process teardown in a controlled order.
+        // If a read fails (e.g. AIDA64 restarted and invalidated the section),
+        // the cache is dropped and the next call re-maps.
+        private static IntPtr s_handle = IntPtr.Zero;
+        private static IntPtr s_address = IntPtr.Zero;
+
         private static string ReadSharedMemory()
         {
-            IntPtr handle = OpenFileMapping(FILE_MAP_READ, false, SharedMemoryName);
-            if (handle == IntPtr.Zero)
+            // Lazy (re)map.
+            if (s_address == IntPtr.Zero)
             {
-                return null;
-            }
-
-            IntPtr address = IntPtr.Zero;
-            try
-            {
-                address = MapViewOfFile(handle, FILE_MAP_READ, 0, 0, UIntPtr.Zero);
-                if (address == IntPtr.Zero)
+                IntPtr handle = OpenFileMapping(FILE_MAP_READ, false, SharedMemoryName);
+                if (handle == IntPtr.Zero)
                 {
                     return null;
                 }
+                IntPtr address = MapViewOfFile(handle, FILE_MAP_READ, 0, 0, UIntPtr.Zero);
+                if (address == IntPtr.Zero)
+                {
+                    CloseHandle(handle);
+                    return null;
+                }
+                s_handle = handle;
+                s_address = address;
+            }
 
+            IntPtr address2 = s_address;
+            try
+            {
                 MEMORY_BASIC_INFORMATION info;
-                UIntPtr queried = VirtualQuery(address, out info, new UIntPtr((uint)Marshal.SizeOf(typeof(MEMORY_BASIC_INFORMATION))));
+                UIntPtr queried = VirtualQuery(address2, out info, new UIntPtr((uint)Marshal.SizeOf(typeof(MEMORY_BASIC_INFORMATION))));
                 if (queried == UIntPtr.Zero)
                 {
+                    InvalidateCache();
                     return null;
                 }
 
@@ -193,7 +211,7 @@ namespace TriGlyph.App.Sources
                 }
 
                 byte[] buffer = new byte[size];
-                Marshal.Copy(address, buffer, 0, (int)size);
+                Marshal.Copy(address2, buffer, 0, (int)size);
 
                 int terminator = Array.IndexOf(buffer, (byte)0);
                 if (terminator >= 0)
@@ -205,16 +223,18 @@ namespace TriGlyph.App.Sources
             }
             catch (Exception)
             {
+                InvalidateCache();
                 return null;
             }
-            finally
-            {
-                if (address != IntPtr.Zero)
-                {
-                    UnmapViewOfFile(address);
-                }
-                CloseHandle(handle);
-            }
+        }
+
+        private static void InvalidateCache()
+        {
+            // Drop references without calling UnmapViewOfFile — that is exactly
+            // the call that faults in kerneld_x64.sys. The OS reclaims the
+            // mapping when the process exits.
+            s_address = IntPtr.Zero;
+            s_handle = IntPtr.Zero;
         }
 
         private const uint FILE_MAP_READ = 0x0004;
