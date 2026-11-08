@@ -2,14 +2,14 @@
 
 ## The constraint that shapes everything
 
-`net6.0-windows` code cannot execute on Linux, so anything inside the GUI project is
+`net10.0-windows` code cannot execute on Linux, so anything inside the GUI project is
 untestable on a Linux dev box. The design therefore pushes every piece with real
 behaviour into a pure library and leaves the GUI as thin adapters.
 
 ```
-src/TriGlyph.Core     net6.0, no Windows dependencies - all behaviour, all tests
-src/TriGlyph.App      net6.0-windows, WPF - interop, sources, services, views
-tests/TriGlyph.Tests  net6.0, xunit - runs on Linux
+src/TriGlyph.Core     net10.0, no Windows dependencies - all behaviour, all tests
+src/TriGlyph.App      net10.0-windows, WPF - interop, sources, services, views
+tests/TriGlyph.Tests  net10.0, xunit - runs on Linux
 ```
 
 The App project's untested surface is P/Invoke signatures, XAML, and WMI calls. That

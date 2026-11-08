@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- .NET 6 SDK
+- .NET 10 SDK
 - Python 3 (only for the PE subsystem patch, see below)
 - On Linux: `EnableWindowsTargeting` is already set in the project files
 
@@ -13,7 +13,7 @@
 ```
 
 Runs the tests, publishes `win-x64` self-contained single-file, and patches the PE
-subsystem. Output: `dist/TriGlyph.exe` (~146 MB) plus `dist/themes/`.
+subsystem. Output: `dist/TriGlyph.exe` (~170 MB) plus `dist/themes/`.
 
 ## Building on Linux
 
@@ -66,6 +66,6 @@ the GUI project actually compiles against the real Windows desktop SDK.
 
 ## Disk space
 
-A self-contained WPF publish is ~150 MB and the NuGet cache is several hundred MB. On
+A self-contained WPF publish is ~170 MB and the NuGet cache is several hundred MB. On
 a machine where `/tmp` is a small tmpfs this fails with `No space left on device` from
 `NuGet.targets`. Build under `$HOME` and set `DOTNET_CLI_HOME` there too.
