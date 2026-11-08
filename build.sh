@@ -15,12 +15,20 @@ export TERM=xterm-256color
 echo "== tests =="
 dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj -c Release
 
+echo "== compile win32 icon resource =="
+cd src/TriGlyph.App
+x86_64-w64-mingw32-windres app.rc -O coff -o /tmp/app.res
+cd ../..
+
 echo "== publish win-x64 self-contained single file =="
 dotnet publish src/TriGlyph.App/TriGlyph.App.csproj \
     -c Release -r win-x64 --self-contained true \
     -p:PublishSingleFile=true \
     -p:IncludeNativeLibrariesForSelfExtract=true \
     -o dist
+
+echo "== embed PE icon =="
+wine tools/rcedit.exe dist/TriGlyph.exe --set-icon src/TriGlyph.App/icon.ico
 
 echo "== force GUI subsystem =="
 # MSBuild applies this during a Windows build; off Windows it only emits NETSDK1074,
