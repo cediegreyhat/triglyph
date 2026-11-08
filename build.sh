@@ -27,9 +27,6 @@ dotnet publish src/TriGlyph.App/TriGlyph.App.csproj \
     -p:IncludeNativeLibrariesForSelfExtract=true \
     -o dist
 
-echo "== embed PE icon =="
-wine tools/rcedit.exe dist/TriGlyph.exe --set-icon src/TriGlyph.App/icon.ico || echo "rcedit failed, continuing"
-
 echo "== force GUI subsystem =="
 # MSBuild applies this during a Windows build; off Windows it only emits NETSDK1074,
 # leaving a console-subsystem apphost that would flash a console window on launch.
