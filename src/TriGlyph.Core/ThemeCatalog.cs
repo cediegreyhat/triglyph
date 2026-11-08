@@ -176,15 +176,15 @@ namespace TriGlyph.Core
         {
             Name = "glass",
             IsDark = true,
-            Background = "#050505",
-            Surface = "#101418",
-            SurfaceAlt = "#161B22",
-            Border = "#232A33",
-            Text = "#F2F5F8",
-            TextMuted = "#8B97A6",
-            Accent = "#22D3EE",
-            AccentAlt = "#34D399",
-            FontFamily = "Segoe UI"
+            Background = "#030507",
+            Surface = "#0A0F14",
+            SurfaceAlt = "#111820",
+            Border = "#1E2A36",
+            Text = "#E8F0F6",
+            TextMuted = "#6B7A8C",
+            Accent = "#00D4FF",
+            AccentAlt = "#00FFA3",
+            FontFamily = "Segoe UI Variable, Segoe UI"
         };
 
         private static ThemeDefinition SoftLight() => new ThemeDefinition
@@ -230,6 +230,51 @@ namespace TriGlyph.Core
             Accent = "#8C5A2B",
             AccentAlt = "#3F6212",
             FontFamily = "Georgia"
+        };
+
+        private static ThemeDefinition Afterburner() => new ThemeDefinition
+        {
+            Name = "afterburner",
+            IsDark = true,
+            Background = "#0A0A0C",
+            Surface = "#141418",
+            SurfaceAlt = "#1C1C22",
+            Border = "#2E2E36",
+            Text = "#F0F0F2",
+            TextMuted = "#8A8A96",
+            Accent = "#FF3B3B",
+            AccentAlt = "#FF8A3D",
+            FontFamily = "Segoe UI Variable, Segoe UI"
+        };
+
+        private static ThemeDefinition Neon() => new ThemeDefinition
+        {
+            Name = "neon",
+            IsDark = true,
+            Background = "#05030F",
+            Surface = "#0D0A1A",
+            SurfaceAlt = "#15112A",
+            Border = "#2A2350",
+            Text = "#F0ECFF",
+            TextMuted = "#8B83B8",
+            Accent = "#00F0FF",
+            AccentAlt = "#FF2BD6",
+            FontFamily = "Consolas"
+        };
+
+        private static ThemeDefinition Arctic() => new ThemeDefinition
+        {
+            Name = "arctic",
+            IsDark = false,
+            Background = "#F0F6FA",
+            Surface = "#FFFFFF",
+            SurfaceAlt = "#E4EEF5",
+            Border = "#C9D9E6",
+            Text = "#0B1A2A",
+            TextMuted = "#4A6580",
+            Accent = "#0077CC",
+            AccentAlt = "#00A896",
+            FontFamily = "Segoe UI Variable, Segoe UI"
         };
     }
 }

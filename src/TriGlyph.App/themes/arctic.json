@@ -1,0 +1,16 @@
+{
+  "name": "arctic",
+  "isDark": false,
+  "background": "#F0F6FA",
+  "surface": "#FFFFFF",
+  "surfaceAlt": "#E4EEF5",
+  "border": "#C9D9E6",
+  "text": "#0B1A2A",
+  "textMuted": "#4A6580",
+  "accent": "#0077CC",
+  "accentAlt": "#00A896",
+  "good": "#00A896",
+  "warn": "#FFB020",
+  "bad": "#FF3B5C",
+  "fontFamily": "Segoe UI Variable, Segoe UI"
+}

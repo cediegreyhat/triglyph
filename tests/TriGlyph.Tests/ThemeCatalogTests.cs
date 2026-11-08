@@ -64,7 +64,7 @@ namespace TriGlyph.Tests
         {
             string json = @"{ ""name"": ""broken"", ""background"": ""banana"", ""text"": ""#FFFFFF"", ""accent"": ""#00FF88"" }";
             var t = ThemeDefinition.FromJson(json);
-            Assert.Equal("#050505", t.Background);   // glass background substituted
+            Assert.Equal("#030507", t.Background);   // glass background substituted
         }
 
         [Fact]

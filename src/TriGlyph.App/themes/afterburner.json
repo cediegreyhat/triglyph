@@ -1,0 +1,16 @@
+{
+  "name": "afterburner",
+  "isDark": true,
+  "background": "#0A0A0C",
+  "surface": "#141418",
+  "surfaceAlt": "#1C1C22",
+  "border": "#2E2E36",
+  "text": "#F0F0F2",
+  "textMuted": "#8A8A96",
+  "accent": "#FF3B3B",
+  "accentAlt": "#FF8A3D",
+  "good": "#00FFA3",
+  "warn": "#FFB020",
+  "bad": "#FF3B5C",
+  "fontFamily": "Segoe UI Variable, Segoe UI"
+}

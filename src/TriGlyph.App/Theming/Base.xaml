@@ -108,6 +108,12 @@
         <Setter Property="Padding" Value="8,5" />
     </Style>
 
+    <Style TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource Fg}" />
         <Setter Property="Margin" Value="0,6,0,6" />

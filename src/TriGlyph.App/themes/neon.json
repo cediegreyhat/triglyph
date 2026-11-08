@@ -1,0 +1,16 @@
+{
+  "name": "neon",
+  "isDark": true,
+  "background": "#05030F",
+  "surface": "#0D0A1A",
+  "surfaceAlt": "#15112A",
+  "border": "#2A2350",
+  "text": "#F0ECFF",
+  "textMuted": "#8B83B8",
+  "accent": "#00F0FF",
+  "accentAlt": "#FF2BD6",
+  "good": "#00FFA3",
+  "warn": "#FFB020",
+  "bad": "#FF3B5C",
+  "fontFamily": "Consolas"
+}
