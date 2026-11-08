@@ -71,6 +71,18 @@ namespace TriGlyph.App.Interop
                 return false;
             }
 
+            if (payload == null || payload.Length == 0)
+            {
+                error = "payload is empty";
+                return false;
+            }
+
+            if (FeatureReportLength > 0 && payload.Length != FeatureReportLength)
+            {
+                error = $"payload length {payload.Length} does not match feature report length {FeatureReportLength}";
+                return false;
+            }
+
             if (!HidNative.HidD_SetFeature(_handle, payload, payload.Length))
             {
                 error = "HidD_SetFeature failed (win32 " + Marshal.GetLastWin32Error() + ")";

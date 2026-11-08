@@ -59,6 +59,14 @@ namespace TriGlyph.Core
         public bool RunAtStartup { get; set; }
         public bool MinimizeToTray { get; set; } = true;
 
+        /// <summary>
+        /// Privacy: TriGlyph is local-only by default and sends no telemetry. This flag
+        /// gates any *optional* diagnostic data collection (off by default). The original
+        /// vendor driver leaked device/led/temperature metadata to a remote endpoint;
+        /// TriGlyph never does.
+        /// </summary>
+        public bool DiagnosticsEnabled { get; set; }
+
         /// <summary>When set, the app uses this interface and skips auto-detection.</summary>
         public string PinnedDevicePath { get; set; } = "";
 

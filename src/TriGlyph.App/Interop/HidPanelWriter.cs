@@ -29,15 +29,29 @@ namespace TriGlyph.App.Interop
                 return false;
             }
 
-            if (!HidFeatureChannel.TryOpen(_path, out HidFeatureChannel channel, out error))
+            // Retry transient HID open/write failures (device contention with the
+            // vendor tool / HWiNFO / OS keyboard driver) with short backoff.
+            const int MaxAttempts = 3;
+            for (int attempt = 1; attempt <= MaxAttempts; attempt++)
             {
-                return false;
+                if (HidFeatureChannel.TryOpen(_path, out HidFeatureChannel channel, out error))
+                {
+                    using (channel)
+                    {
+                        if (channel.TrySetFeature(frame.Bytes, out error))
+                        {
+                            return true;
+                        }
+                    }
+                }
+
+                if (attempt < MaxAttempts)
+                {
+                    System.Threading.Thread.Sleep(50 * attempt);
+                }
             }
 
-            using (channel)
-            {
-                return channel.TrySetFeature(frame.Bytes, out error);
-            }
+            return false;
         }
     }
 }

@@ -2,6 +2,16 @@
 
 All notable changes to TriGlyph. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.1-beta] - 2026-11-02
+
+### Added
+- `DiagnosticsEnabled` setting (default off) documenting TriGlyph's local-only, no-telemetry stance.
+- Retry with backoff in `HidPanelWriter` for transient HID contention.
+- Payload length validation in `HidFeatureChannel.TrySetFeature`.
+
+### Changed
+- Version bumped to 0.1.1-beta.
+
 ## [0.1.0-beta] - 2026-10-16
 
 First beta. Everything below is new.
