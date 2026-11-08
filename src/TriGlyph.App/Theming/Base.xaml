@@ -2,20 +2,21 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Defaults mirror the "glass" preset. ThemeApplier overwrites these at runtime. -->
-    <SolidColorBrush x:Key="Bg" Color="#050505" />
-    <SolidColorBrush x:Key="Surface" Color="#101418" />
-    <SolidColorBrush x:Key="SurfaceAlt" Color="#161B22" />
-    <SolidColorBrush x:Key="BorderBrush" Color="#232A33" />
-    <SolidColorBrush x:Key="Fg" Color="#F2F5F8" />
-    <SolidColorBrush x:Key="FgMuted" Color="#8B97A6" />
-    <SolidColorBrush x:Key="Accent" Color="#22D3EE" />
-    <SolidColorBrush x:Key="AccentAlt" Color="#34D399" />
-    <SolidColorBrush x:Key="AccentSoft" Color="#3322D3EE" />
-    <SolidColorBrush x:Key="AccentGlow" Color="#6622D3EE" />
-    <SolidColorBrush x:Key="Good" Color="#34D399" />
-    <SolidColorBrush x:Key="Warn" Color="#FBBF24" />
-    <SolidColorBrush x:Key="Bad" Color="#F87171" />
-    <FontFamily x:Key="AppFontFamily">Segoe UI</FontFamily>
+    <SolidColorBrush x:Key="Bg" Color="#030507" />
+    <SolidColorBrush x:Key="Surface" Color="#0A0F14" />
+    <SolidColorBrush x:Key="SurfaceAlt" Color="#111820" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#1E2A36" />
+    <SolidColorBrush x:Key="Fg" Color="#E8F0F6" />
+    <SolidColorBrush x:Key="FgMuted" Color="#6B7A8C" />
+    <SolidColorBrush x:Key="Accent" Color="#00D4FF" />
+    <SolidColorBrush x:Key="AccentAlt" Color="#00FFA3" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#2200D4FF" />
+    <SolidColorBrush x:Key="AccentGlow" Color="#5500D4FF" />
+    <SolidColorBrush x:Key="Good" Color="#00FFA3" />
+    <SolidColorBrush x:Key="Warn" Color="#FFB020" />
+    <SolidColorBrush x:Key="Bad" Color="#FF3B5C" />
+    <FontFamily x:Key="AppFontFamily">Segoe UI Variable, Segoe UI</FontFamily>
+    <FontFamily x:Key="MonoFontFamily">Consolas, Cascadia Mono, monospace</FontFamily>
 
     <!-- Double-bezel card: outer shell holds a hairline ring, inner core carries the
          content. Reads as machined hardware rather than a flat panel. -->
