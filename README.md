@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge" alt="MIT License">
   </a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4?style=for-the-badge&logo=windows" alt="Windows 10/11">
-  <img src="https://img.shields.io/badge/.NET-6.0-512bd4?style=for-the-badge&logo=dotnet" alt=".NET 6">
+  <img src="https://img.shields.io/badge/.NET-10.0-512bd4?style=for-the-badge&logo=dotnet" alt=".NET 10">
   <img src="https://img.shields.io/badge/tests-102%20passing-brightgreen?style=for-the-badge&logo=xunit" alt="102 tests passing">
   <img src="https://img.shields.io/badge/driver-none%20required-10b981?style=for-the-badge" alt="No driver required">
 </p>
@@ -148,8 +148,8 @@ Design rationale: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 ## 🗂️ Repository layout
 
 ```
-src/TriGlyph.Core     pure net6.0, no Windows dependencies — all behaviour, all tests
-src/TriGlyph.App      net6.0-windows WPF — interop, sources, services, views
+src/TriGlyph.Core     pure net10.0, no Windows dependencies — all behaviour, all tests
+src/TriGlyph.App      net10.0-windows WPF — interop, sources, services, views
 tests/TriGlyph.Tests  xunit, runs on Linux
 docs/                 protocol, architecture, build notes
 tools/                patch-subsystem.py, standalone probe

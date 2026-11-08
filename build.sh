@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export DOTNET_NOLOGO=1
 export DOTNET_CLI_HOME="${DOTNET_CLI_HOME:-$HOME/.dotnet}"
+export PATH="$HOME/.dotnet:$PATH"
 
 # The .NET CLI's AnsiConsole crashes on Linux when TERM points at a missing/invalid
 # terminfo entry (e.g. TERM=dumb), aborting the whole build. Force a known-good
