@@ -65,6 +65,18 @@ namespace TriGlyph.App.Sources
                 error = "access denied: " + ex.Message;
                 return false;
             }
+            catch (PlatformNotSupportedException ex)
+            {
+                celsius = 0;
+                error = "WMI unavailable on this runtime: " + ex.Message;
+                return false;
+            }
+            catch (Exception ex)
+            {
+                celsius = 0;
+                error = "WMI unavailable: " + ex.GetType().Name + ": " + ex.Message;
+                return false;
+            }
         }
 
         private bool TryReadHardwareMonitor(out double celsius, out string error)
