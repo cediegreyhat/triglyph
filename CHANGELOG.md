@@ -2,6 +2,11 @@
 
 All notable changes to TriGlyph. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Fixed
+- All seven shipped themes (`afterburner`, `neon`, `arctic` included) now resolve to their own presets instead of falling back to `glass`; the theme picker and catalog expose the full set.
+
 ## [0.1.1-beta] - 2026-11-02
 
 ### Added

@@ -7,14 +7,26 @@ namespace TriGlyph.Tests
     public class ThemeCatalogTests
     {
         [Fact]
-        public void Ships_four_built_in_presets()
+        public void Ships_seven_built_in_presets()
         {
             var names = ThemeCatalog.BuiltInNames();
             Assert.Contains("glass", names);
             Assert.Contains("softlight", names);
             Assert.Contains("industrial", names);
             Assert.Contains("editorial", names);
-            Assert.Equal(4, names.Count);
+            Assert.Contains("afterburner", names);
+            Assert.Contains("neon", names);
+            Assert.Contains("arctic", names);
+            Assert.Equal(7, names.Count);
+        }
+
+        [Fact]
+        public void Every_built_in_name_resolves_to_its_own_preset()
+        {
+            foreach (string name in ThemeCatalog.BuiltInNames())
+            {
+                Assert.Equal(name, ThemeCatalog.BuiltIn(name).Name);
+            }
         }
 
         [Fact]
@@ -94,7 +106,7 @@ namespace TriGlyph.Tests
         public void A_missing_theme_directory_still_yields_the_built_ins()
         {
             var catalog = ThemeCatalog.LoadFrom("/nonexistent/themes/here");
-            Assert.Equal(4, catalog.Count);
+            Assert.Equal(ThemeCatalog.BuiltInNames().Count, catalog.Count);
             Assert.True(catalog.ContainsKey("glass"));
         }
 

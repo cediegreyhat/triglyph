@@ -6,15 +6,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cediegreyhat/triglyph/releases/tag/v0.1.0-beta">
-    <img src="https://img.shields.io/badge/release-v0.1.0--beta-22d3ee?style=for-the-badge&logo=github" alt="Release v0.1.0-beta">
+  <a href="https://github.com/cediegreyhat/triglyph/releases/tag/v0.1.1-beta">
+    <img src="https://img.shields.io/badge/release-v0.1.1--beta-22d3ee?style=for-the-badge&logo=github" alt="Release v0.1.1-beta">
   </a>
   <a href="https://github.com/cediegreyhat/triglyph/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge" alt="MIT License">
   </a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4?style=for-the-badge&logo=windows" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/.NET-10.0-512bd4?style=for-the-badge&logo=dotnet" alt=".NET 10">
-  <img src="https://img.shields.io/badge/tests-102%20passing-brightgreen?style=for-the-badge&logo=xunit" alt="102 tests passing">
+  <img src="https://img.shields.io/badge/tests-103%20passing-brightgreen?style=for-the-badge&logo=xunit" alt="103 tests passing">
   <img src="https://img.shields.io/badge/driver-none%20required-10b981?style=for-the-badge" alt="No driver required">
 </p>
 
@@ -40,7 +40,7 @@
 - 🧩 **One self-contained `TriGlyph.exe`** (~146 MB) — no installer, no admin rights, **no kernel driver**, no vendor DLLs, no HWiNFO.
 - 🔌 **Pluggable temperature sources** tried in priority order, with honest failure reporting. Nothing is ever fabricated.
 - 🧪 **Report descriptor decoder** reads the panel's undocumented 205-byte descriptor over `IOCTL_HID_GET_REPORT_DESCRIPTOR`.
-- 🎛️ **Raw feature-report console** with a safety gate, auto-detection with manual pinning, four editable themes.
+- 🎛️ **Raw feature-report console** with a safety gate, auto-detection with manual pinning, seven editable themes.
 - 🖥️ **Tray icon drawn at runtime** and coloured by temperature; run-at-login via `HKCU\...\Run`.
 
 ## 📥 Download
@@ -109,7 +109,7 @@ Writes to *input* reports are refused outright: those are read-only, and an atte
 ## ⚙️ Configuration
 
 - Settings live at `%APPDATA%\TriGlyph\settings.json` — hand-editable, string enums, unknown keys tolerated, out-of-range values clamped on load.
-- Themes are `themes/*.json` (`glass`, `softlight`, `industrial`, `editorial`). Drop in your own; a user file overrides a built-in of the same name. Invalid colours are repaired rather than rejected.
+- Themes are `themes/*.json` (`glass`, `softlight`, `industrial`, `editorial`, `afterburner`, `neon`, `arctic`). Drop in your own; a user file overrides a built-in of the same name. Invalid colours are repaired rather than rejected.
 
 ## 🏗️ Building
 
@@ -125,7 +125,7 @@ Runs the tests, publishes `win-x64` self-contained single-file, and patches the 
 dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj
 ```
 
-**102 tests**, all runnable on Linux. Every piece with real behaviour lives in `TriGlyph.Core` behind interfaces, so the interesting logic is testable without Windows — including the whole read → smooth → encode → write pipeline, with failover, range rejection, staleness and duplicate suppression.
+**103 tests**, all runnable on Linux. Every piece with real behaviour lives in `TriGlyph.Core` behind interfaces, so the interesting logic is testable without Windows — including the whole read → smooth → encode → write pipeline, with failover, range rejection, staleness and duplicate suppression.
 
 Design rationale: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 

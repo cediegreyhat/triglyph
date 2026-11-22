@@ -100,7 +100,10 @@ namespace TriGlyph.Core
     {
         public const string DefaultThemeName = "glass";
 
-        public static IReadOnlyList<string> BuiltInNames() => new[] { "glass", "softlight", "industrial", "editorial" };
+        public static IReadOnlyList<string> BuiltInNames() => new[]
+        {
+            "glass", "softlight", "industrial", "editorial", "afterburner", "neon", "arctic"
+        };
 
         /// <summary>Returns the named built-in, or the default preset when the name is unknown.</summary>
         public static ThemeDefinition BuiltIn(string name)
@@ -111,6 +114,9 @@ namespace TriGlyph.Core
                 case "softlight": return SoftLight();
                 case "industrial": return Industrial();
                 case "editorial": return Editorial();
+                case "afterburner": return Afterburner();
+                case "neon": return Neon();
+                case "arctic": return Arctic();
                 default: return Glass();
             }
         }
