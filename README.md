@@ -144,6 +144,7 @@ Design rationale: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Module map and design decisions |
 | [docs/BUILDING.md](docs/BUILDING.md) | Building, including off-Windows caveats |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to build, test and contribute |
 
 ## 🗂️ Repository layout
 
