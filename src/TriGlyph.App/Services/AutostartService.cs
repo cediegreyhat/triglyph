@@ -18,7 +18,10 @@ namespace TriGlyph.App.Services
             {
                 using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, false))
                 {
-                    return key?.GetValue(ValueName) != null;
+                    object value = key?.GetValue(ValueName);
+                    if (value == null) return false;
+                    string expected = "\"" + Environment.ProcessPath + "\"";
+                    return string.Equals(Convert.ToString(value), expected, StringComparison.OrdinalIgnoreCase);
                 }
             }
             catch (System.Security.SecurityException)
@@ -60,14 +63,12 @@ namespace TriGlyph.App.Services
                     return true;
                 }
             }
-            catch (System.Security.SecurityException ex)
+            catch (Exception ex) when (ex is System.Security.SecurityException ||
+                                       ex is UnauthorizedAccessException ||
+                                       ex is System.IO.IOException ||
+                                       ex is ArgumentException)
             {
-                error = "access denied writing the Run key: " + ex.Message;
-                return false;
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                error = "access denied writing the Run key: " + ex.Message;
+                error = "could not update the per-user Run key: " + ex.Message;
                 return false;
             }
         }

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using TriGlyph.App.Services;
 using TriGlyph.App.Sources;
@@ -39,8 +40,15 @@ namespace TriGlyph.App
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                     "TriGlyph");
                 Directory.CreateDirectory(dir);
-                File.AppendAllText(Path.Combine(dir, "crash.log"),
-                    $"[{DateTime.Now:O}] {source}: {ex}\n");
+                string path = Path.Combine(dir, "crash.log");
+                var info = new FileInfo(path);
+                if (info.Exists && info.Length > 1_000_000)
+                {
+                    string[] lines = File.ReadAllLines(path);
+                    int keepFrom = Math.Max(0, lines.Length - 200);
+                    File.WriteAllLines(path, lines.Skip(keepFrom));
+                }
+                File.AppendAllText(path, $"[{DateTime.Now:O}] {source}: {ex}\n");
             }
             catch { }
         }
@@ -96,6 +104,7 @@ namespace TriGlyph.App
         {
             Settings = SettingsStore.Load(SettingsPath);
             ApplyTheme(Settings.Theme);
+            _host?.UpdateSettings(Settings);
         }
 
         public void ExitApplication()

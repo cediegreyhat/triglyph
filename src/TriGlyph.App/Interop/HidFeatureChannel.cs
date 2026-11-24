@@ -57,6 +57,15 @@ namespace TriGlyph.App.Interop
                 }
             }
 
+            // Fail closed: without the caps we cannot enforce the wire length,
+            // and a wrong-sized feature report can leave the panel unconfigured.
+            if (featureLength <= 0)
+            {
+                HidNative.CloseHandle(handle);
+                error = "could not determine the HID feature report length";
+                return false;
+            }
+
             channel = new HidFeatureChannel(path, handle, featureLength);
             return true;
         }
@@ -99,6 +108,18 @@ namespace TriGlyph.App.Interop
             if (_handle == HidNative.INVALID_HANDLE_VALUE)
             {
                 error = "device is not open";
+                return false;
+            }
+
+            if (buffer == null || buffer.Length == 0)
+            {
+                error = "buffer is empty";
+                return false;
+            }
+
+            if (FeatureReportLength > 0 && buffer.Length != FeatureReportLength)
+            {
+                error = $"buffer length {buffer.Length} does not match feature report length {FeatureReportLength}";
                 return false;
             }
 

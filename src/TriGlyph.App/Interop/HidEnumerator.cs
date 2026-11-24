@@ -151,7 +151,7 @@ namespace TriGlyph.App.Interop
         private static int ParseInterfaceNumber(string path)
         {
             int at = path.IndexOf("&mi_", StringComparison.OrdinalIgnoreCase);
-            if (at < 0 || at + 5 > path.Length)
+            if (at < 0 || at + 6 > path.Length)
             {
                 return 0;
             }

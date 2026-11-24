@@ -153,15 +153,38 @@ namespace TriGlyph.App.Views
         private void Read_Click(object sender, RoutedEventArgs e)
         {
             int reportId = 7;
-            if (!int.TryParse(ReportIdBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out reportId))
+            if (!int.TryParse(ReportIdBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out reportId)
+                || reportId < 0 || reportId > 255)
             {
-                ConsoleResult.Text = "report id must be a number";
+                ConsoleResult.Text = "report id must be 0-255";
                 return;
             }
 
-            int length = _host.Descriptor?.Find(reportId, HidReportKind.Feature)?.TransferByteLength ?? 64;
+            HidReportInfo info = _host.Descriptor?.Find(reportId, HidReportKind.Feature)
+                                 ?? new HidReportInfo
+                                 {
+                                     ReportId = reportId,
+                                     Kind = HidReportKind.Feature,
+                                     BitLength = 63 * 8,
+                                     TransferByteLength = 64
+                                 };
+            int length = info.TransferByteLength;
+            if (length <= 0)
+            {
+                ConsoleResult.Text = $"report {reportId} declares an invalid transfer length";
+                return;
+            }
+
             var buffer = new byte[length];
             buffer[0] = (byte)reportId;
+
+            ConsoleDecision decision = _host.ConsolePolicy.EvaluateRead(info, buffer);
+            if (!decision.Allowed)
+            {
+                ConsoleResult.Text = "blocked: " + decision.Reason;
+                _host.State.AppendLog("console: blocked read of report " + reportId);
+                return;
+            }
 
             bool ok = _host.TryReadRaw(buffer, out string error);
             ConsoleResult.Text = ok

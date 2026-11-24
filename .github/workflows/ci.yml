@@ -1,6 +1,9 @@
 # github.event.* value is interpolated. Nothing here is injectable.
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [ main ]
@@ -11,6 +14,7 @@ jobs:
   tests:
     name: Core tests (Linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -19,9 +23,14 @@ jobs:
       - name: Test
         run: dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj -c Release
 
+      - name: Vulnerable dependency report (informational)
+        continue-on-error: true
+        run: dotnet list src/TriGlyph.Core/TriGlyph.Core.csproj package --vulnerable --include-transitive
+
   windows:
     name: Windows build and publish
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -52,6 +61,13 @@ jobs:
           $subsystem = [BitConverter]::ToUInt16($bytes, $pe + 24 + 68)
           Write-Host "subsystem = $subsystem (2 = GUI)"
           if ($subsystem -ne 2) { throw "expected GUI subsystem, got $subsystem" }
+
+      - name: Generate release checksums
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist/TriGlyph.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  TriGlyph.exe" | Set-Content dist/SHA256SUMS
+          Get-Content dist/SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:

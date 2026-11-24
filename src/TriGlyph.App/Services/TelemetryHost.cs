@@ -14,7 +14,7 @@ namespace TriGlyph.App.Services
     /// </summary>
     public sealed class TelemetryHost
     {
-        private readonly AppSettings _settings;
+        private AppSettings _settings;
         private readonly ManualTemperatureSource _manual = new ManualTemperatureSource();
         private readonly DispatcherTimer _timer = new DispatcherTimer(DispatcherPriority.Background);
 
@@ -56,6 +56,13 @@ namespace TriGlyph.App.Services
             Rebuild();
         }
 
+        /// <summary>Replace settings after a disk reload and reconfigure everything.</summary>
+        public void UpdateSettings(AppSettings settings)
+        {
+            _settings = settings ?? new AppSettings();
+            Reconfigure();
+        }
+
         private void Rebuild()
         {
             _sources = SourceFactory.Build(_settings, _manual);
@@ -64,7 +71,10 @@ namespace TriGlyph.App.Services
                 _settings.Unit, _settings.Smoothing, _settings.EmaAlpha, TimeSpan.FromSeconds(10));
 
             _writer = new HidPanelWriter(Match?.Candidate?.Path);
-            _loop = new TelemetryLoop(_sources, _writer, policy, _settings.WriteOnlyOnChange);
+            // Never auto-write to a structurally matched, unverified device.
+            // Pinning the exact path in Settings restores exact-match confidence.
+            bool writesEnabled = Match != null && Match.Candidate != null && !Match.RequiresConfirmation;
+            _loop = new TelemetryLoop(_sources, _writer, policy, _settings.WriteOnlyOnChange, writesEnabled);
         }
 
         public void RefreshDevice()
@@ -91,7 +101,9 @@ namespace TriGlyph.App.Services
             {
                 State.Device = $"VID_{Match.Candidate.VendorId:X4}&PID_{Match.Candidate.ProductId:X4} " +
                                $"iface {Match.Candidate.InterfaceNumber}";
-                State.MatchReason = $"{Match.Confidence}: {Match.Reason}";
+                State.MatchReason = Match.RequiresConfirmation
+                    ? $"{Match.Confidence}: {Match.Reason} (unconfirmed - pin this device in Settings to enable display writes)"
+                    : $"{Match.Confidence}: {Match.Reason}";
                 State.IsConnected = true;
                 ReadDescriptor();
             }
@@ -110,6 +122,7 @@ namespace TriGlyph.App.Services
         {
             RawDescriptor = null;
             Descriptor = null;
+            State.Reports.Clear();
 
             string path = Match?.Candidate?.Path;
             if (string.IsNullOrEmpty(path))
@@ -144,7 +157,6 @@ namespace TriGlyph.App.Services
                 }
             }
 
-            State.Reports.Clear();
             if (Descriptor != null)
             {
                 foreach (HidReportInfo r in Descriptor.Reports)

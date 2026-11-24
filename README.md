@@ -14,7 +14,7 @@
   </a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4?style=for-the-badge&logo=windows" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/.NET-10.0-512bd4?style=for-the-badge&logo=dotnet" alt=".NET 10">
-  <img src="https://img.shields.io/badge/tests-103%20passing-brightgreen?style=for-the-badge&logo=xunit" alt="103 tests passing">
+  <img src="https://img.shields.io/badge/tests-113%20passing-brightgreen?style=for-the-badge&logo=xunit" alt="113 tests passing">
   <img src="https://img.shields.io/badge/driver-none%20required-10b981?style=for-the-badge" alt="No driver required">
 </p>
 
@@ -37,7 +37,7 @@
 
 ## ✨ Highlights
 
-- 🧩 **One self-contained `TriGlyph.exe`** (~146 MB) — no installer, no admin rights, **no kernel driver**, no vendor DLLs, no HWiNFO.
+- 🧩 **One self-contained `TriGlyph.exe`** (~165 MiB) — no installer, no admin rights, **no kernel driver**, no vendor DLLs. Optional read-only HWiNFO/AIDA64 shared-memory sources are used only when those tools are already running.
 - 🔌 **Pluggable temperature sources** tried in priority order, with honest failure reporting. Nothing is ever fabricated.
 - 🧪 **Report descriptor decoder** reads the panel's undocumented 205-byte descriptor over `IOCTL_HID_GET_REPORT_DESCRIPTOR`.
 - 🎛️ **Raw feature-report console** with a safety gate, auto-detection with manual pinning, seven editable themes.
@@ -45,10 +45,10 @@
 
 ## 📥 Download
 
-Grab the latest build from the **[Releases page](https://github.com/cediegreyhat/triglyph/releases/latest)**.
+Grab the latest build from the **[Releases page](https://github.com/cediegreyhat/triglyph/releases/latest)**. The release publishes `SHA256SUMS`; verify with `sha256sum -c SHA256SUMS` before running.
 
 ```text
-TriGlyph.exe   (~146 MB, self-contained, win-x64)
+TriGlyph.exe   (~165 MiB, self-contained, win-x64)
 themes/        (ship beside the exe)
 ```
 
@@ -72,7 +72,7 @@ The vendor **"JL DGT"** tool works, but it is worth replacing:
 | Debug artifacts | Ships `DeviceDriver.pdb`, `.iobj`, `.ipdb` | ✅ Clean |
 | Licensing | Renamed HWiNFO SDK masquerading as Windows API-set DLLs | ✅ Clean-room |
 
-Nothing there looks deliberately malicious — it is HWiNFO's SDK, renamed — but the masquerade is a licensing violation and a technique AV heuristics rightly flag. TriGlyph requires no elevation, installs nothing, and touches no other process's memory.
+Nothing there looks deliberately malicious — it is HWiNFO's SDK, renamed — but the masquerade is a licensing violation and a technique AV heuristics rightly flag. TriGlyph requires no elevation and installs nothing. The HID panel path needs no other software; the optional HWiNFO and AIDA64 temperature sources read shared memory published by those tools when they are running.
 
 ## 🔌 Temperature sources
 
@@ -83,7 +83,9 @@ LibreHardwareMonitor WMI → OpenHardwareMonitor WMI → HWiNFO shared memory
 → AIDA64 shared memory → ACPI thermal zone → Windows temperature probe → Manual value
 ```
 
-Unavailable sources are reported, never fabricated. Missing sources from a newer build are merged into your saved priority list automatically on load.
+Unavailable sources are reported, never fabricated. Missing sources from a newer build are merged into your saved priority list automatically on load. Invalid readings (non-finite or outside 0–150 °C) are skipped before smoothing, so a broken source cannot poison a healthy fallback.
+
+Auto-writes go only to an exactly identified panel. A structurally matched device is shown but not written until you pin its exact device path in Settings.
 
 ## 🧠 The hardware
 
@@ -125,7 +127,7 @@ Runs the tests, publishes `win-x64` self-contained single-file, and patches the 
 dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj
 ```
 
-**103 tests**, all runnable on Linux. Every piece with real behaviour lives in `TriGlyph.Core` behind interfaces, so the interesting logic is testable without Windows — including the whole read → smooth → encode → write pipeline, with failover, range rejection, staleness and duplicate suppression.
+**113 tests**, all runnable on Linux. Every piece with real behaviour lives in `TriGlyph.Core` behind interfaces, so the interesting logic is testable without Windows — including the whole read → smooth → encode → write pipeline, with failover, range rejection, staleness and duplicate suppression.
 
 Design rationale: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 

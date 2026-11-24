@@ -90,7 +90,8 @@ namespace TriGlyph.App.Sources
                 _wmiNamespace,
                 "SELECT Name, Value FROM Sensor WHERE SensorType='Temperature'"))
             {
-                foreach (ManagementBaseObject sensor in searcher.Get())
+                using var results_sensor = searcher.Get();
+                foreach (ManagementBaseObject sensor in results_sensor)
                 {
                     using (sensor)
                     {
@@ -175,7 +176,8 @@ namespace TriGlyph.App.Sources
                     "root\\CIMV2",
                     "SELECT CurrentReading FROM Win32_TemperatureProbe"))
                 {
-                    foreach (ManagementBaseObject probe in searcher.Get())
+                    using var results_probe = searcher.Get();
+                foreach (ManagementBaseObject probe in results_probe)
                     {
                         using (probe)
                         {
@@ -244,7 +246,8 @@ namespace TriGlyph.App.Sources
                 "root\\WMI",
                 "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature"))
             {
-                foreach (ManagementBaseObject zone in searcher.Get())
+                using var results_zone = searcher.Get();
+                foreach (ManagementBaseObject zone in results_zone)
                 {
                     using (zone)
                     {

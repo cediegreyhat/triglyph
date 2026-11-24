@@ -51,6 +51,7 @@ namespace TriGlyph.Core
         private readonly IPanelWriter _writer;
         private readonly TemperaturePolicy _policy;
         private readonly bool _writeOnlyOnChange;
+        private readonly bool _writesEnabled;
 
         private bool _hasDisplayed;
         private int _displayedCelsius;
@@ -60,12 +61,14 @@ namespace TriGlyph.Core
             IReadOnlyList<ITemperatureSource> sources,
             IPanelWriter writer,
             TemperaturePolicy policy,
-            bool writeOnlyOnChange = false)
+            bool writeOnlyOnChange = false,
+            bool writesEnabled = true)
         {
             _sources = sources ?? (IReadOnlyList<ITemperatureSource>)new ITemperatureSource[0];
             _writer = writer ?? throw new ArgumentNullException(nameof(writer));
             _policy = policy ?? throw new ArgumentNullException(nameof(policy));
             _writeOnlyOnChange = writeOnlyOnChange;
+            _writesEnabled = writesEnabled;
         }
 
         public TelemetryTickResult Tick(DateTimeOffset now)
@@ -83,8 +86,20 @@ namespace TriGlyph.Core
 
                 if (source.TryRead(out celsius, out string error))
                 {
-                    chosenSource = source.Name;
-                    break;
+                    // Reject bad readings BEFORE they enter smoothing: a NaN would
+                    // throw out of Tick, and an extreme value would poison the EMA
+                    // and hide a healthy lower-priority source.
+                    if (double.IsFinite(celsius) &&
+                        celsius >= TemperatureFrame.MinCelsius &&
+                        celsius <= TemperatureFrame.MaxCelsius)
+                    {
+                        chosenSource = source.Name;
+                        break;
+                    }
+
+                    lastError = $"{source.Name}: reading {celsius}C is not finite or outside the panel range; ignored";
+                    celsius = 0;
+                    continue;
                 }
 
                 lastError = $"{source.Name}: {error}";
@@ -110,8 +125,18 @@ namespace TriGlyph.Core
                     IsStaleNow(now));
             }
 
+            if (!_writesEnabled)
+            {
+                return new TelemetryTickResult(
+                    false, frame.Celsius, chosenSource,
+                    $"read {frame.Celsius}C from {chosenSource}; display write disabled until the device is confirmed",
+                    IsStaleNow(now));
+            }
+
             if (_writeOnlyOnChange && _hasDisplayed && _displayedCelsius == frame.Celsius)
             {
+                // A valid, unchanged reading is still a fresh reading.
+                _lastGoodReadingAt = now;
                 return new TelemetryTickResult(
                     false, frame.Celsius, chosenSource,
                     $"panel already shows {frame.Celsius}C; unchanged",

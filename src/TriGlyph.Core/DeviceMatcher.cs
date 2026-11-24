@@ -38,6 +38,12 @@ namespace TriGlyph.Core
         public MatchConfidence Confidence { get; }
         public string Reason { get; }
 
+        /// <summary>
+        /// True for any match that is not the verified VID/PID + shape combination.
+        /// Callers must not auto-write to such a device until the user pins it.
+        /// </summary>
+        public bool RequiresConfirmation => Candidate != null && Confidence != MatchConfidence.Exact;
+
         public DeviceMatch(HidDeviceCandidate candidate, MatchConfidence confidence, string reason)
         {
             Candidate = candidate;
@@ -70,7 +76,7 @@ namespace TriGlyph.Core
                 return new DeviceMatch(null, MatchConfidence.None, "no HID interfaces were enumerated");
             }
 
-            List<HidDeviceCandidate> all = candidates.ToList();
+            List<HidDeviceCandidate> all = candidates.Where(c => c != null).ToList();
             if (all.Count == 0)
             {
                 return new DeviceMatch(null, MatchConfidence.None, "no HID interfaces were enumerated");

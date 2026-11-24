@@ -70,6 +70,7 @@ namespace TriGlyph.Core
 
         public static ThemeDefinition FromJson(string json)
         {
+            if (string.IsNullOrWhiteSpace(json)) return new ThemeDefinition();
             ThemeDefinition theme = null;
             try
             {
@@ -142,7 +143,9 @@ namespace TriGlyph.Core
             IEnumerable<string> files;
             try
             {
-                files = Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly);
+                files = Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly)
+                    .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
             }
             catch (IOException)
             {

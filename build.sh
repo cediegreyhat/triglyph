@@ -16,11 +16,6 @@ export TERM=xterm-256color
 echo "== tests =="
 dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj -c Release
 
-echo "== compile win32 icon resource =="
-cd src/TriGlyph.App
-x86_64-w64-mingw32-windres app.rc -O coff -o /tmp/app.res
-cd ../..
-
 echo "== publish win-x64 self-contained single file =="
 dotnet publish src/TriGlyph.App/TriGlyph.App.csproj \
     -c Release -r win-x64 --self-contained true \

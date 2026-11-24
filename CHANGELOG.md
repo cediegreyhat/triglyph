@@ -6,6 +6,14 @@ All notable changes to TriGlyph. Format loosely follows [Keep a Changelog](https
 
 ### Fixed
 - All seven shipped themes (`afterburner`, `neon`, `arctic` included) now resolve to their own presets instead of falling back to `glass`; the theme picker and catalog expose the full set.
+- HWiNFO shared memory: corrected swapped header offsets; the source can now decode readings instead of always rejecting the element size.
+- Telemetry: invalid readings are rejected before smoothing; a broken high-priority source no longer hides a healthy fallback or poisons EMA state.
+- Settings Reload now reconfigures the telemetry host, so interval, sources and the unsafe-write gate cannot stay stale in memory.
+- Only exactly identified panels are auto-written; structural matches require pinning the device path first.
+- HID: fail closed when the feature-report length is unknown; validate raw-console reads and report ids.
+- AIDA64: validate committed/readable memory before copying, close stale mapping handles, and return no data on partial registry reads.
+- WMI result collections, theme enumeration errors, NaN EMA alpha, malformed descriptor sizes, stale report lists and autostart validation hardened.
+- Docs: corrected the no-HWiNFO/no-other-process claim, binary size and verification instructions. Removed the unused `tools/rcedit.exe`; release publishes `SHA256SUMS`.
 
 ## [0.1.1-beta] - 2026-11-02
 

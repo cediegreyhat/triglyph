@@ -33,7 +33,9 @@ namespace TriGlyph.App.ViewModels
 
         public void AppendLog(string line)
         {
-            Log.Insert(0, line);
+            string safe = (line ?? "").Replace('\r', ' ').Replace('\n', ' ');
+            if (safe.Length > 300) safe = safe.Substring(0, 300) + "…";
+            Log.Insert(0, safe);
             while (Log.Count > 400)
             {
                 Log.RemoveAt(Log.Count - 1);

@@ -87,6 +87,8 @@ namespace TriGlyph.Core
         /// <summary>Clamp and repair anything a hand-edited file could have got wrong.</summary>
         public void Normalize()
         {
+            if (!Enum.IsDefined(typeof(TemperatureUnit), Unit)) Unit = TemperatureUnit.Celsius;
+            if (!Enum.IsDefined(typeof(SmoothingMode), Smoothing)) Smoothing = SmoothingMode.None;
             RefreshSeconds = Clamp(RefreshSeconds, MinRefreshSeconds, MaxRefreshSeconds);
             EmaAlpha = Clamp(EmaAlpha, 0.01, 1.0);
             BlankAfterSeconds = (int)Clamp(BlankAfterSeconds, MinBlankAfterSeconds, MaxBlankAfterSeconds);
@@ -166,7 +168,7 @@ namespace TriGlyph.Core
             PropertyNameCaseInsensitive = true,
             AllowTrailingCommas = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
-            Converters = { new JsonStringEnumConverter() }
+            Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
         };
 
         public static string ToJson(AppSettings settings)

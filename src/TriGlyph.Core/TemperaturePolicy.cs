@@ -77,7 +77,7 @@ namespace TriGlyph.Core
             double emaAlpha,
             TimeSpan staleAfter)
         {
-            if (emaAlpha <= 0 || emaAlpha > 1)
+            if (!(emaAlpha > 0 && emaAlpha <= 1))
             {
                 throw new ArgumentOutOfRangeException(nameof(emaAlpha), emaAlpha, "alpha must be in (0, 1]");
             }

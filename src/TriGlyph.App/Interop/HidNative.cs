@@ -81,10 +81,10 @@ namespace TriGlyph.App.Interop
         [DllImport("hid.dll", CharSet = CharSet.Unicode)]
         public static extern bool HidD_GetManufacturerString(IntPtr device, StringBuilder buffer, int bufferLength);
 
-        [DllImport("hid.dll")]
+        [DllImport("hid.dll", SetLastError = true)]
         public static extern bool HidD_GetFeature(IntPtr device, byte[] buffer, int bufferLength);
 
-        [DllImport("hid.dll")]
+        [DllImport("hid.dll", SetLastError = true)]
         public static extern bool HidD_SetFeature(IntPtr device, byte[] buffer, int bufferLength);
 
         [DllImport("setupapi.dll", CharSet = CharSet.Unicode)]

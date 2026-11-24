@@ -51,6 +51,7 @@ namespace TriGlyph.Core
     /// </summary>
     public sealed class HidReportDescriptor
     {
+        private const int MaxAccumulatedBits = 1024 * 1024;
         private const byte LongItemPrefix = 0xFE;
 
         private readonly List<HidReportInfo> _reports;
@@ -218,6 +219,7 @@ namespace TriGlyph.Core
             }
 
             var reports = accumulated
+                .Where(kv => kv.Value.Bits > 0 && kv.Value.Bits <= MaxAccumulatedBits)
                 .Select(kv => new HidReportInfo
                 {
                     ReportId = kv.Key.ReportId,
@@ -241,7 +243,17 @@ namespace TriGlyph.Core
             LocalState locals,
             HidReportKind kind)
         {
-            int bits = globals.ReportSize * globals.ReportCount;
+            if (globals.ReportSize <= 0 || globals.ReportSize > 65535 ||
+                globals.ReportCount <= 0 || globals.ReportCount > 65535)
+            {
+                return;
+            }
+
+            long bits = (long)globals.ReportSize * globals.ReportCount;
+            if (bits > MaxAccumulatedBits)
+            {
+                return;
+            }
             var key = new ReportKey(globals.ReportId, kind);
 
             if (!accumulated.TryGetValue(key, out Accumulator acc))
@@ -256,7 +268,11 @@ namespace TriGlyph.Core
                 accumulated[key] = acc;
             }
 
-            acc.Bits += bits;
+            if ((long)acc.Bits + bits > MaxAccumulatedBits)
+            {
+                return;
+            }
+            acc.Bits += (int)bits;
         }
 
         private readonly struct ReportKey : IEquatable<ReportKey>

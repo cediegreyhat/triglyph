@@ -156,7 +156,8 @@ namespace TriGlyph.App.Sources
             }
             catch (Exception)
             {
-                // Registry mirror unavailable; treat as no data.
+                // Registry mirror unavailable: a partial read is not a reading.
+                return new List<(string Id, string Label, double Value)>();
             }
 
             return readings;
@@ -204,10 +205,17 @@ namespace TriGlyph.App.Sources
                     return null;
                 }
 
-                long size = (long)info.RegionSize;
-                if (size <= 0 || size > 1024 * 1024)
+                if (info.State != MemCommit || !IsReadableProtect(info.Protect))
                 {
-                    size = 65536;
+                    InvalidateCache();
+                    return null;
+                }
+
+                long size = Math.Min((long)info.RegionSize, 1024 * 1024);
+                if (size <= 0)
+                {
+                    InvalidateCache();
+                    return null;
                 }
 
                 byte[] buffer = new byte[size];
@@ -230,11 +238,24 @@ namespace TriGlyph.App.Sources
 
         private static void InvalidateCache()
         {
-            // Drop references without calling UnmapViewOfFile — that is exactly
-            // the call that faults in kerneld_x64.sys. The OS reclaims the
-            // mapping when the process exits.
+            // Do not call UnmapViewOfFile: that is the path that faults in
+            // kerneld_x64.sys. Close the mapping handle so repeated failures do
+            // not leak handles; the view itself is reclaimed at process exit.
+            if (s_handle != IntPtr.Zero)
+            {
+                CloseHandle(s_handle);
+            }
             s_address = IntPtr.Zero;
             s_handle = IntPtr.Zero;
+        }
+
+        private const uint MemCommit = 0x1000;
+
+        private static bool IsReadableProtect(uint protect)
+        {
+            // PAGE_READONLY / READWRITE / WRITECOPY and their execute variants.
+            const uint readable = 0x02 | 0x04 | 0x08 | 0x20 | 0x40 | 0x80;
+            return (protect & readable) != 0;
         }
 
         private const uint FILE_MAP_READ = 0x0004;

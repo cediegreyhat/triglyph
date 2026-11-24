@@ -13,7 +13,7 @@
 ```
 
 Runs the tests, publishes `win-x64` self-contained single-file, and patches the PE
-subsystem. Output: `dist/TriGlyph.exe` (~170 MB) plus `dist/themes/`.
+subsystem. Output: `dist/TriGlyph.exe` (~165 MiB) plus `dist/themes/`.
 
 ## Building on Linux
 
@@ -55,7 +55,7 @@ are applied too.
 dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj
 ```
 
-103 tests, all runnable on Linux. See `docs/ARCHITECTURE.md` for why they all live in
+113 tests, all runnable on Linux. See `docs/ARCHITECTURE.md` for why they all live in
 `TriGlyph.Core`.
 
 ## CI
@@ -66,6 +66,6 @@ the GUI project actually compiles against the real Windows desktop SDK.
 
 ## Disk space
 
-A self-contained WPF publish is ~170 MB and the NuGet cache is several hundred MB. On
+A self-contained WPF publish is ~165 MiB and the NuGet cache is several hundred MB. On
 a machine where `/tmp` is a small tmpfs this fails with `No space left on device` from
 `NuGet.targets`. Build under `$HOME` and set `DOTNET_CLI_HOME` there too.

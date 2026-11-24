@@ -28,14 +28,17 @@ namespace TriGlyph.App.Sources
 
         // HWiNFO_SENSORS_READING_ELEMENT, natural alignment, verified against the
         // declared element size before use.
-        private const int ReadingElementSize = 320;
+        private const int PackedReadingElementSize = 316;
+        private const int AlignedReadingElementSize = 320;
         private const int OffsetLabelUser = 140;   // char szLabelUser[128]
         private const int OffsetUnit = 268;        // char szUnit[16]
         private const int OffsetValue = 288;       // double Value, 8-aligned after szUnit
 
-        private const int HeaderReadingElementSizeOffset = 32;
+        // HWiNFO_SENSORS_SHARED_MEM2 (packed): reading-section offset @0x20,
+        // reading element size @0x24, reading element count @0x28.
+        private const int HeaderReadingSectionOffset = 32;
+        private const int HeaderReadingElementSizeOffset = 36;
         private const int HeaderReadingCountOffset = 40;
-        private const int HeaderReadingSectionOffset = 36;
 
         public string Name => TemperatureSourceNames.HwInfoSharedMemory;
 
@@ -71,12 +74,16 @@ namespace TriGlyph.App.Sources
                     int readingCount = BitConverter.ToInt32(header, HeaderReadingCountOffset);
                     int readingOffset = BitConverter.ToInt32(header, HeaderReadingSectionOffset);
 
-                    if (elementSize != ReadingElementSize)
+                    if (elementSize != PackedReadingElementSize && elementSize != AlignedReadingElementSize)
                     {
-                        error = $"HWiNFO reading element is {elementSize} bytes, this build understands " +
-                                $"{ReadingElementSize}; refusing to guess at the layout";
+                        error = $"HWiNFO reading element is {elementSize} bytes; expected " +
+                                $"{PackedReadingElementSize} (packed) or {AlignedReadingElementSize} (aligned)";
                         return false;
                     }
+
+                    // In the packed 316-byte layout Value follows szUnit immediately at
+                    // 284; the aligned 320-byte layout pads it to 288.
+                    int valueOffset = elementSize == PackedReadingElementSize ? 284 : OffsetValue;
 
                     if (readingCount <= 0 || readingOffset <= 0 || readingOffset + (long)readingCount * elementSize > length)
                     {
@@ -109,7 +116,7 @@ namespace TriGlyph.App.Sources
                             continue;
                         }
 
-                        double value = BitConverter.ToDouble(element, OffsetValue);
+                        double value = BitConverter.ToDouble(element, valueOffset);
                         if (double.IsNaN(value) || value < 0 || value > 150)
                         {
                             continue;

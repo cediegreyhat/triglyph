@@ -1,4 +1,5 @@
 bin/
+tools/rcedit.exe
 obj/
 dist/
 *.user
