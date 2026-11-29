@@ -225,10 +225,11 @@ namespace TriGlyph.App.Services
 
             TelemetryTickResult result = _loop.Tick(DateTimeOffset.Now);
 
-            State.Display = result.Celsius.HasValue
-                ? result.Celsius.Value.ToString("0")
-                : "--";
-            State.UnitSuffix = _settings.Unit == TemperatureUnit.Celsius ? "C" : "F";
+                        // Convert in the host, not in the views: State.Display is already in
+                                    // the display unit, Celsius stays raw for colour/threshold logic.
+                                    State.Display = TemperatureUnits.Number(result.Celsius, _settings.Unit);
+                                    State.UnitSuffix = TemperatureUnits.Suffix(_settings.Unit);
+                                    State.Celsius = result.Celsius;
             State.Status = result.Message;
             State.Source = result.SourceName ?? "-";
             State.IsStale = result.IsStale;

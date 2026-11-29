@@ -92,9 +92,47 @@ namespace TriGlyph.Tests
         }
 
         [Fact]
-        public void Formatting_never_invents_a_number_for_a_bad_reading()
-        {
-            Assert.Equal("--\u00B0C", TemperatureUnits.Format(double.NaN, TemperatureUnit.Celsius));
+                public void Formatting_never_invents_a_number_for_a_bad_reading()
+                {
+                    Assert.Equal("--\u00B0C", TemperatureUnits.Format(double.NaN, TemperatureUnit.Celsius));
+                }
+
+                [Fact]
+                public void Display_number_is_converted_before_the_UI_sees_it()
+                {
+                    // The regression that shipped: the UI displayed the Celsius number with
+                    // an F suffix. The number the UI binds must already be in display units.
+                    Assert.Equal("45", TemperatureUnits.Number(45, TemperatureUnit.Celsius));
+                    Assert.Equal("113", TemperatureUnits.Number(45, TemperatureUnit.Fahrenheit));
+                    Assert.Equal("--", TemperatureUnits.Number(null, TemperatureUnit.Fahrenheit));
+                }
+
+                [Fact]
+                public void Display_suffix_matches_the_selected_unit()
+                {
+                    Assert.Equal("C", TemperatureUnits.Suffix(TemperatureUnit.Celsius));
+                    Assert.Equal("F", TemperatureUnits.Suffix(TemperatureUnit.Fahrenheit));
+                }
+
+                [Fact]
+                public void To_display_unit_round_trips_a_choice()
+                {
+                    var celsius = new TemperaturePolicy(TemperatureUnit.Celsius, SmoothingMode.None, 0.3, TimeSpan.FromSeconds(10));
+                    var fahrenheit = new TemperaturePolicy(TemperatureUnit.Fahrenheit, SmoothingMode.None, 0.3, TimeSpan.FromSeconds(10));
+
+                    Assert.Equal(45.0, celsius.ToDisplayUnit(45.0));
+                    Assert.Equal(113.0, fahrenheit.ToDisplayUnit(45.0));
+                }
+
+                [Fact]
+                public void Staleness_boundary_is_exclusive()
+                {
+                    // now - takenAt == StaleAfter is NOT stale; only beyond it is.
+                    var p = TemperaturePolicy.Default;
+                    var now = DateTimeOffset.UnixEpoch.AddHours(1);
+
+                    Assert.False(p.IsStale(now.AddSeconds(-10), now));
+                    Assert.True(p.IsStale(now.AddSeconds(-10).AddTicks(-1), now));
+                }
+            }
         }
-    }
-}

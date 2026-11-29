@@ -47,35 +47,37 @@ namespace TriGlyph.App.Services
 
             _notifyIcon.DoubleClick += (s, e) => ShowWindow();
 
-            Update(null, true);
-            _host.Ticked += _ => Update(_host.State.Display, _host.State.IsStale);
-        }
+            Update(null, null, true, "C");
+                        _host.Ticked += _ => Update(
+                            _host.State.Display, _host.State.Celsius, _host.State.IsStale, _host.State.UnitSuffix);
+                    }
 
-        public void Update(string display, bool stale)
-        {
-            if (_notifyIcon == null)
-            {
-                return;
-            }
+                    /// <summary>
+                    /// <paramref name="display"/> is already in the display unit; the colour band
+                    /// is decided from the raw Celsius value, whatever unit the user picked.
+                    /// </summary>
+                    public void Update(string display, double? celsius, bool stale, string suffix)
+                    {
+                        if (_notifyIcon == null)
+                        {
+                            return;
+                        }
 
-            _notifyIcon.Text = Trim($"TriGlyph {display}\u00B0 {(stale ? "stale" : "live")}", 63);
+                        _notifyIcon.Text = Trim($"TriGlyph {display}\u00B0{suffix} {(stale ? "stale" : "live")}", 63);
 
-            Color colour;
-            if (stale || display == "--")
-            {
-                colour = Color.FromArgb(255, 120, 130, 140);
-            }
-            else if (int.TryParse(display, out int celsius))
-            {
-                colour = ColourFor(celsius);
-            }
-            else
-            {
-                colour = Color.FromArgb(255, 120, 130, 140);
-            }
+                        Color colour;
+                        if (stale || !celsius.HasValue)
+                        {
+                            colour = Color.FromArgb(255, 120, 130, 140);
+                        }
+                        else
+                        {
+                            // Colour bands are Celsius by definition, whatever the display unit.
+                            colour = ColourFor((int)celsius.Value);
+                        }
 
-            SetIcon(colour);
-        }
+                        SetIcon(colour);
+                    }
 
         private static Color ColourFor(int celsius)
         {

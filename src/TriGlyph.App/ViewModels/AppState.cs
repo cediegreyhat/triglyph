@@ -9,6 +9,7 @@ namespace TriGlyph.App.ViewModels
     {
         private string _display = "--";
         private string _unitSuffix = "C";
+        private double? _celsius;
         private string _status = "starting up";
         private string _source = "-";
         private string _device = "not detected";
@@ -20,6 +21,10 @@ namespace TriGlyph.App.ViewModels
 
         public string Display { get => _display; set => Set(ref _display, value); }
         public string UnitSuffix { get => _unitSuffix; set => Set(ref _unitSuffix, value); }
+
+        /// <summary>The raw Celsius reading, when there is one — colour bands and the
+        /// tray icon reason in Celsius, never in the display unit.</summary>
+        public double? Celsius { get => _celsius; set => Set(ref _celsius, value); }
         public string Status { get => _status; set => Set(ref _status, value); }
         public string Source { get => _source; set => Set(ref _source, value); }
         public string Device { get => _device; set => Set(ref _device, value); }

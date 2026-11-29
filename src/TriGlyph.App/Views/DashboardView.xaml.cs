@@ -58,14 +58,16 @@ namespace TriGlyph.App.Views
             LiveText.Text = live ? "LIVE" : (state.IsConnected ? "STALE" : "NO PANEL");
             LiveDot.SetResourceReference(Border.BackgroundProperty, live ? "Good" : "Bad");
 
-            if (int.TryParse(state.Display, out int celsius) && !state.IsStale)
-            {
-                Readout.SetResourceReference(TextBlock.ForegroundProperty, celsius >= 85 ? "Bad" : celsius >= 70 ? "Warn" : "Fg");
-            }
-            else
-            {
-                Readout.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
-            }
+            if (state.Celsius.HasValue && !state.IsStale)
+                        {
+                            // Thresholds are Celsius by definition; the display string may be Fahrenheit.
+                            double c = state.Celsius.Value;
+                            Readout.SetResourceReference(TextBlock.ForegroundProperty, c >= 85 ? "Bad" : c >= 70 ? "Warn" : "Fg");
+                        }
+                        else
+                        {
+                            Readout.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+                        }
         }
 
         private void ApplyAccentGlow()
