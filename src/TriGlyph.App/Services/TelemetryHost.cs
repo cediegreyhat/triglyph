@@ -277,6 +277,40 @@ namespace TriGlyph.App.Services
             }
         }
 
+        /// <summary>
+        /// The one-click descriptor export: the same evidence the env-gated dump
+        /// produces, for the panel that is actually connected. Text comes from
+        /// the Core formatter, so what the button writes is what the tests pin.
+        /// </summary>
+        public string BuildDescriptorExport()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("TriGlyph descriptor export ").Append(DateTimeOffset.Now.ToString("u")).Append("\n\n");
+
+            HidDeviceCandidate candidate = Match?.Candidate;
+            sb.Append(DescriptorDump.Format(
+                candidate?.Path,
+                candidate?.Product,
+                candidate?.VendorId ?? 0,
+                candidate?.ProductId ?? 0,
+                RawDescriptor));
+
+            if (Descriptor != null)
+            {
+                sb.Append("\n-- decoded inventory --\n");
+                foreach (HidReportInfo report in Descriptor.Reports)
+                {
+                    sb.Append(report.ToString()).Append('\n');
+                }
+            }
+            else if (RawDescriptor == null)
+            {
+                sb.Append("\n(no descriptor read yet - connect the panel and press Re-read)\n");
+            }
+
+            return sb.ToString();
+        }
+
         public ReportConsolePolicy ConsolePolicy =>
             new ReportConsolePolicy(_settings.UnsafeWritesArmed);
 

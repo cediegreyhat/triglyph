@@ -9,9 +9,14 @@
                 <StackPanel>
                     <Grid>
                         <TextBlock Style="{StaticResource Eyebrow}" Text="REPORT DESCRIPTOR" />
-                        <Button Content="Re-read" HorizontalAlignment="Right"
-                                Style="{StaticResource GhostButton}" Padding="12,5"
-                                Click="Reread_Click" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Re-read"
+                                    Style="{StaticResource GhostButton}" Padding="12,5"
+                                    Click="Reread_Click" />
+                            <Button Content="Export descriptor" Margin="8,0,0,0"
+                                    Style="{StaticResource GhostButton}" Padding="12,5"
+                                    Click="Export_Click" />
+                        </StackPanel>
                     </Grid>
                     <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0"
                                Text="The vendor never published this descriptor. Decoding it is how we discover report ids beyond the known temperature report." />

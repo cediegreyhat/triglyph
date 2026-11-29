@@ -70,6 +70,33 @@ namespace TriGlyph.App.Views
             Refresh();
         }
 
+        private void Export_Click(object sender, RoutedEventArgs e)
+        {
+            // The characterization data leaves the machine even if the user
+            // never opens a console: same content as the env-gated dump, for
+            // the panel actually connected.
+            _host.ReadDescriptor();
+            Refresh();
+
+            string text = _host.BuildDescriptorExport();
+            string dir = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "TriGlyph", "logs");
+            string file = System.IO.Path.Combine(dir, "descriptor-export.txt");
+
+            try
+            {
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(file, text);
+                ConsoleResult.Text = "exported to " + file;
+                _host.State.AppendLog("descriptor export: " + file);
+            }
+            catch (Exception ex)
+            {
+                ConsoleResult.Text = "export failed: " + ex.Message;
+            }
+        }
+
         private void Arm_Changed(object sender, RoutedEventArgs e)
         {
             if (_app == null)
