@@ -1,6 +1,6 @@
 using System;
+using System.ComponentModel;
 using System.Globalization;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using TriGlyph.App.Services;
@@ -25,8 +25,26 @@ namespace TriGlyph.App.Views
             DataContext = host.State;
 
             ArmCheck.IsChecked = app.Settings.UnsafeWritesArmed;
-            host.State.PropertyChanged += (s, e) => Refresh();
-            Loaded += (s, e) => Refresh();
+
+            // The XAML default was a 6-byte stub of report 7, which the panel
+            // refuses: the first Send always failed and the user had to discover
+            // the Fill button. Seed the legal frame instead.
+            PayloadBox.Text = ReadReportIdOrDefaultText();
+
+            host.State.PropertyChanged += OnStatePropertyChanged;
+            Loaded += OnLoaded;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e) => Refresh();
+
+        private void OnStatePropertyChanged(object sender, PropertyChangedEventArgs e) => Refresh();
+
+        private void Detach()
+        {
+            if (_host != null)
+            {
+                _host.State.PropertyChanged -= OnStatePropertyChanged;
+            }
         }
 
         private void Refresh()
@@ -66,16 +84,21 @@ namespace TriGlyph.App.Views
                 : "unsafe writes disarmed");
         }
 
-        private void Fill_Click(object sender, RoutedEventArgs e)
+        private void Fill_Click(object sender, RoutedEventArgs e) =>
+            PayloadBox.Text = ReadReportIdOrDefaultText();
+
+        private string ReadReportIdOrDefaultText()
         {
-            // Pad the known temperature frame out to the full 64-byte report.
-            var bytes = new StringBuilder("07 FF FF 00 2D 00");
-            for (int i = 6; i < 64; i++)
+            // The template lives in Core (TemperatureFrame), not in this view:
+            // the same builder packs the default and the Fill button.
+            int reportId = 7;
+            int.TryParse(ReportIdBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out reportId);
+            if (reportId < 0 || reportId > 255)
             {
-                bytes.Append(" 00");
+                reportId = 7;
             }
 
-            PayloadBox.Text = bytes.ToString();
+            return TemperatureFrame.TemplateHex(reportId, TemperatureFrame.FrameLength);
         }
 
         private bool TryParsePayload(int reportId, out byte[] payload, out string error)

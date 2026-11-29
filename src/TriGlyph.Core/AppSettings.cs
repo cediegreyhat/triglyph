@@ -38,9 +38,6 @@ namespace TriGlyph.Core
     {
         public const double MinRefreshSeconds = 0.25;
         public const double MaxRefreshSeconds = 10.0;
-        public const int MinBlankAfterSeconds = 5;
-                public const int MaxBlankAfterSeconds = 86400;
-
                 // A window nobody could use. Wider than any monitor and shorter than any
                 // usable layout means the file is stale (a monitor was unplugged, the file
                 // was hand-edited) - treat it as unset instead of restoring nonsense.
@@ -60,8 +57,10 @@ namespace TriGlyph.Core
         public SmoothingMode Smoothing { get; set; } = SmoothingMode.None;
         public double EmaAlpha { get; set; } = 0.3;
 
-        public bool BlankOnIdle { get; set; }
-        public int BlankAfterSeconds { get; set; } = 300;
+        // BlankOnIdle/BlankAfterSeconds were removed in v0.2.0: nothing read
+        // them, and real blanking is impossible per docs/PROTOCOL.md (no blank
+        // command exists). A settings file that still names them still loads -
+        // the keys are simply dropped on the next save.
 
         public bool StartMinimized { get; set; }
         public bool RunAtStartup { get; set; }
@@ -104,7 +103,6 @@ namespace TriGlyph.Core
             if (!Enum.IsDefined(typeof(SmoothingMode), Smoothing)) Smoothing = SmoothingMode.None;
             RefreshSeconds = Clamp(RefreshSeconds, MinRefreshSeconds, MaxRefreshSeconds);
             EmaAlpha = Clamp(EmaAlpha, 0.01, 1.0);
-            BlankAfterSeconds = (int)Clamp(BlankAfterSeconds, MinBlankAfterSeconds, MaxBlankAfterSeconds);
 
             if (string.IsNullOrWhiteSpace(Theme))
             {

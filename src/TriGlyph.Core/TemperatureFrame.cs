@@ -68,6 +68,41 @@ namespace TriGlyph.Core
             return FromCelsius((fahrenheit - 32.0) * 5.0 / 9.0);
         }
 
+        /// <summary>
+        /// The padded report-7 frame as a hex string, for the raw-report console's
+        /// default and its Fill button. The template is the same 45 C frame the
+        /// verified reference implementation sends, padded to the transfer length -
+        /// so the shipped default is a legal write, not a 6-byte stub that fails.
+        /// </summary>
+        public static string TemplateHex(int reportId, int transferLength)
+        {
+            if (transferLength < 6 || transferLength > FrameLength)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(transferLength), transferLength,
+                    $"transfer length must be 6-{FrameLength}");
+            }
+
+            TemperatureFrame frame = FromCelsius(45.0);
+            byte[] bytes = frame.Bytes;
+
+            // Re-stamp the requested report id over the template's own.
+            bytes[0] = (byte)reportId;
+
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < transferLength; i++)
+            {
+                if (i > 0)
+                {
+                    sb.Append(' ');
+                }
+
+                sb.Append(bytes[i].ToString("X2"));
+            }
+
+            return sb.ToString();
+        }
+
         /// <summary>Non-throwing form, for UI code that must tolerate bad sensor readings.</summary>
         public static bool TryFromCelsius(double celsius, out TemperatureFrame frame)
         {

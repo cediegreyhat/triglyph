@@ -17,7 +17,6 @@ namespace TriGlyph.Tests
             Assert.Equal(1.0, s.RefreshSeconds);
             Assert.Equal(SmoothingMode.None, s.Smoothing);
             Assert.False(s.UnsafeWritesArmed);
-            Assert.False(s.BlankOnIdle);
             Assert.True(s.MinimizeToTray);
             Assert.Equal(6, s.SourcePriority.Count);
             Assert.Equal(TemperatureSourceNames.LibreHardwareMonitor, s.SourcePriority[0]);
@@ -47,7 +46,6 @@ namespace TriGlyph.Tests
                 Unit = TemperatureUnit.Fahrenheit,
                 RefreshSeconds = 2.5,
                 Smoothing = SmoothingMode.MedianOf3,
-                BlankOnIdle = true,
                 RunAtStartup = true,
                 PinnedDevicePath = @"\\?\hid#abc"
             };
@@ -59,7 +57,6 @@ namespace TriGlyph.Tests
             Assert.Equal(TemperatureUnit.Fahrenheit, restored.Unit);
             Assert.Equal(2.5, restored.RefreshSeconds);
             Assert.Equal(SmoothingMode.MedianOf3, restored.Smoothing);
-            Assert.True(restored.BlankOnIdle);
             Assert.True(restored.RunAtStartup);
             Assert.Equal(@"\\?\hid#abc", restored.PinnedDevicePath);
         }
@@ -171,6 +168,18 @@ namespace TriGlyph.Tests
                 Assert.False(string.IsNullOrWhiteSpace(error));
             }
             finally { File.Delete(path); }
+        }
+
+        [Fact]
+        public void A_v01_file_naming_the_dead_blanking_setting_still_loads()
+        {
+            // BlankOnIdle/BlankAfterSeconds were removed in v0.2.0; unknown keys
+            // are ignored on load and dropped on the next save - no crash, no
+            // fabricated blanking behaviour.
+            var loaded = SettingsStore.FromJson(@"{ ""BlankOnIdle"": true, ""BlankAfterSeconds"": 300, ""Theme"": ""neon"" }");
+
+            Assert.Equal("neon", loaded.Theme);
+            Assert.Equal(6, loaded.SourcePriority.Count);
         }
     }
 }

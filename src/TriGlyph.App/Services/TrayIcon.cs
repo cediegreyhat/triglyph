@@ -33,6 +33,13 @@ namespace TriGlyph.App.Services
 
         public void Install()
         {
+            // A second Install used to stack a second NotifyIcon: two tray
+            // entries, two icons, and only one of them ever disposed.
+            if (_notifyIcon != null)
+            {
+                return;
+            }
+
             var menu = new ContextMenuStrip();
             menu.Items.Add("Open control panel", null, (s, e) => ShowWindow());
             menu.Items.Add(new ToolStripSeparator());
@@ -47,37 +54,52 @@ namespace TriGlyph.App.Services
 
             _notifyIcon.DoubleClick += (s, e) => ShowWindow();
 
-            Update(null, null, true, "C");
-                        _host.Ticked += _ => Update(
-                            _host.State.Display, _host.State.Celsius, _host.State.IsStale, _host.State.UnitSuffix);
-                    }
+            Update(null, null, true, "C", null);
 
-                    /// <summary>
-                    /// <paramref name="display"/> is already in the display unit; the colour band
-                    /// is decided from the raw Celsius value, whatever unit the user picked.
-                    /// </summary>
-                    public void Update(string display, double? celsius, bool stale, string suffix)
-                    {
-                        if (_notifyIcon == null)
-                        {
-                            return;
-                        }
+            // Named handler: detachable, and the tooltip now carries the source
+            // caveat - a board temperature must not glance like a core one.
+            _host.Ticked += OnTicked;
+        }
 
-                        _notifyIcon.Text = Trim($"TriGlyph {display}\u00B0{suffix} {(stale ? "stale" : "live")}", 63);
+        private void OnTicked(TelemetryTickResult result) => Update(
+            _host.State.Display, _host.State.Celsius, _host.State.IsStale,
+            _host.State.UnitSuffix, _host.State.Caveat);
 
-                        Color colour;
-                        if (stale || !celsius.HasValue)
-                        {
-                            colour = Color.FromArgb(255, 120, 130, 140);
-                        }
-                        else
-                        {
-                            // Colour bands are Celsius by definition, whatever the display unit.
-                            colour = ColourFor((int)celsius.Value);
-                        }
+        /// <summary>
+        /// <paramref name="display"/> is already in the display unit; the colour band
+        /// is decided from the raw Celsius value, whatever unit the user picked.
+        /// <paramref name="caveat"/> is the source's honesty caveat, shortened to
+        /// fit the 63-character tooltip budget.
+        /// </summary>
+        public void Update(string display, double? celsius, bool stale, string suffix, string caveat)
+        {
+            if (_notifyIcon == null)
+            {
+                return;
+            }
 
-                        SetIcon(colour);
-                    }
+            string shortCaveat = CaveatPhrases.Shorten(caveat);
+            string line = $"TriGlyph {display}\u00B0{suffix} {(stale ? "stale" : "live")}";
+            if (shortCaveat != null)
+            {
+                line += " (" + shortCaveat + ")";
+            }
+
+            _notifyIcon.Text = Trim(line, 63);
+
+            Color colour;
+            if (stale || !celsius.HasValue)
+            {
+                colour = Color.FromArgb(255, 120, 130, 140);
+            }
+            else
+            {
+                // Colour bands are Celsius by definition, whatever the display unit.
+                colour = ColourFor((int)celsius.Value);
+            }
+
+            SetIcon(colour);
+        }
 
         private static Color ColourFor(int celsius)
         {
@@ -146,6 +168,8 @@ namespace TriGlyph.App.Services
 
         public void Uninstall()
         {
+            _host.Ticked -= OnTicked;
+
             if (_notifyIcon != null)
             {
                 _notifyIcon.Visible = false;
