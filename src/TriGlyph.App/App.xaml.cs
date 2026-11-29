@@ -24,16 +24,25 @@ namespace TriGlyph.App
         public App()
         {
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
-                LogCrash("AppDomain.UnhandledException", e.ExceptionObject as Exception);
+            {
+                var ex = e.ExceptionObject as Exception;
+                ReportAndDie("AppDomain.UnhandledException", ex);
+            };
             DispatcherUnhandledException += (s, e) =>
             {
-                LogCrash("DispatcherUnhandledException", e.Exception);
+                // The old policy swallowed every UI-thread exception into a crash
+                // log the user never sees and froze the display on stale data. Now
+                // it is reported, logged to the activity ring, and the process
+                // keeps running - a recoverable exception must not be silent.
+                ReportAndContinue("DispatcherUnhandledException", e.Exception);
                 e.Handled = true;
             };
         }
 
         private static void LogCrash(string source, Exception ex)
         {
+            // A failure inside the crash logger must not vanish: fall back to the
+            // debug stream so at least something outside the process records it.
             try
             {
                 string dir = Path.Combine(
@@ -50,7 +59,54 @@ namespace TriGlyph.App
                 }
                 File.AppendAllText(path, $"[{DateTime.Now:O}] {source}: {ex}\n");
             }
-            catch { }
+            catch (Exception logFailure)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"TriGlyph crash log failed ({source}): {ex}\nlogger failure: {logFailure}");
+            }
+        }
+
+        /// <summary>Tell the user about a fatal, unrecoverable failure and exit.</summary>
+        private static void ReportAndDie(string source, Exception ex)
+        {
+            LogCrash(source, ex);
+            try
+            {
+                MessageBox.Show(
+                    $"TriGlyph hit {source} and cannot continue:\n\n{ex}\n\n" +
+                    "The details are in %APPDATA%\\TriGlyph\\crash.log.",
+                    "TriGlyph", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch
+            {
+                // No UI available to tell the user in; the crash log is the record.
+            }
+        }
+
+        /// <summary>
+        /// Tell the user about a recoverable failure and keep running. The app's
+        /// promise is that failure is reported, never papered over - a silent
+        /// freeze on stale telemetry is the failure mode this replaces.
+        /// </summary>
+        private void ReportAndContinue(string source, Exception ex)
+        {
+            LogCrash(source, ex);
+            try
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    _host?.State.AppendLog($"{source}: {ex.Message}");
+                    MessageBox.Show(
+                        $"Something in TriGlyph failed ({source}):\n\n{ex.Message}\n\n" +
+                        "The app will keep running; the next update may recover. " +
+                        "Full details are in %APPDATA%\\TriGlyph\\crash.log.",
+                        "TriGlyph", MessageBoxButton.OK, MessageBoxImage.Warning);
+                });
+            }
+            catch
+            {
+                // Dispatcher is gone (shutdown race); the crash log is the record.
+            }
         }
 
         protected override void OnStartup(StartupEventArgs e)
@@ -83,7 +139,10 @@ namespace TriGlyph.App
             }
             catch (Exception ex)
             {
-                LogCrash("OnStartup", ex);
+                // Previously: log and continue - a windowless, tray-less zombie the
+                // user double-clicked. Now the failure is shown and the process ends.
+                ReportAndDie("OnStartup", ex);
+                Shutdown(1);
             }
         }
 
