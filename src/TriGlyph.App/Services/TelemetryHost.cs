@@ -32,6 +32,12 @@ namespace TriGlyph.App.Services
         /// </summary>
         public DiagnosticsLog Ring { get; } = new DiagnosticsLog();
 
+        // Per-source health, keyed by name. Sources that are never reached in a
+        // tick keep their last known state, which is exactly what the health
+        // panel is for: failover becomes visible instead of inferred.
+        private readonly Dictionary<string, SourceHealth> _health =
+            new Dictionary<string, SourceHealth>(StringComparer.OrdinalIgnoreCase);
+
         public DeviceMatch Match { get; private set; }
         public List<HidDeviceCandidate> Candidates { get; private set; } = new List<HidDeviceCandidate>();
         public HidReportDescriptor Descriptor { get; private set; }
@@ -279,7 +285,7 @@ namespace TriGlyph.App.Services
         /// successful tick, a caveat-bearing one, a failed write, and a stale
         /// recovery are different events even when the prose rhymes.
         /// </summary>
-        private void RecordTick(TelemetryTickResult result)
+        private void RecordTick(TelemetryTickResult result, DateTimeOffset now)
         {
             string kind = !result.Wrote && !string.IsNullOrEmpty(result.Caveat)
                 ? "caveat"
@@ -291,7 +297,40 @@ namespace TriGlyph.App.Services
                 Ring.Add(DateTimeOffset.Now, "caveat", result.Caveat);
             }
 
+            UpdateSourceHealth(result, now);
             RefreshRingView();
+        }
+
+        private void UpdateSourceHealth(TelemetryTickResult result, DateTimeOffset now)
+        {
+            foreach (SourceAttempt attempt in result.Attempts)
+            {
+                if (!_health.TryGetValue(attempt.Name, out SourceHealth health))
+                {
+                    health = new SourceHealth(attempt.Name);
+                    _health[attempt.Name] = health;
+                }
+
+                if (attempt.Succeeded)
+                {
+                    health.MarkLive(now, result.Caveat);
+                }
+                else
+                {
+                    health.MarkFailed(attempt.Detail);
+                }
+            }
+
+            RefreshSourceHealthView();
+        }
+
+        private void RefreshSourceHealthView()
+        {
+            State.SourceHealth.Clear();
+            foreach (SourceHealth health in _health.Values)
+            {
+                State.SourceHealth.Add(health.Describe());
+            }
         }
 
         private void RefreshRingView()
@@ -310,7 +349,8 @@ namespace TriGlyph.App.Services
                 return;
             }
 
-            TelemetryTickResult result = _loop.Tick(DateTimeOffset.Now);
+            DateTimeOffset now = DateTimeOffset.Now;
+            TelemetryTickResult result = _loop.Tick(now);
 
             // Convert in the host, not in the views: State.Display is already in
             // the display unit, Celsius stays raw for colour/threshold logic.
@@ -324,7 +364,7 @@ namespace TriGlyph.App.Services
 
             // Keep the "Recent Activity" log live on every tick, like the TEMP readout.
             State.AppendLog($"{DateTimeOffset.Now:HH:mm:ss}  {result.Message}");
-            RecordTick(result);
+            RecordTick(result, now);
 
             Ticked?.Invoke(result);
         }

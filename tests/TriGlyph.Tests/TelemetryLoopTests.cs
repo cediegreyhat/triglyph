@@ -232,6 +232,50 @@ namespace TriGlyph.Tests
         }
 
         [Fact]
+        public void The_attempts_show_which_sources_fell_over_before_the_chosen_one()
+        {
+            var writer = new RecordingWriter();
+            var loop = new TelemetryLoop(
+                new ITemperatureSource[] { new FailingSource(), new FakeSource("B", 60) },
+                writer, TemperaturePolicy.Default);
+
+            var r = loop.Tick(T0);
+
+            Assert.True(r.Wrote);
+            Assert.Equal(2, r.Attempts.Count);
+            Assert.Equal("Broken", r.Attempts[0].Name);
+            Assert.False(r.Attempts[0].Succeeded);
+            Assert.Contains("no driver", r.Attempts[0].Detail);
+            Assert.Equal("B", r.Attempts[1].Name);
+            Assert.True(r.Attempts[1].Succeeded);
+        }
+
+        [Fact]
+        public void A_range_rejected_source_is_recorded_with_the_reason()
+        {
+            var writer = new RecordingWriter();
+            var loop = new TelemetryLoop(
+                new ITemperatureSource[] { new FakeSource("A", 900), new FakeSource("B", 60) },
+                writer, TemperaturePolicy.Default);
+
+            var r = loop.Tick(T0);
+
+            Assert.Equal(2, r.Attempts.Count);
+            Assert.False(r.Attempts[0].Succeeded);
+            Assert.Contains("900", r.Attempts[0].Detail);
+            Assert.True(r.Attempts[1].Succeeded);
+        }
+
+        [Fact]
+        public void With_no_sources_the_attempt_list_is_empty_not_null()
+        {
+            var writer = new RecordingWriter();
+            var loop = new TelemetryLoop(new ITemperatureSource[0], writer, TemperaturePolicy.Default);
+
+            Assert.Empty(loop.Tick(T0).Attempts);
+        }
+
+        [Fact]
         public void A_source_caveat_reaches_the_tick_result()
 
         {

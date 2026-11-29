@@ -127,6 +127,13 @@
                     <TextBlock Style="{StaticResource Eyebrow}" Text="TEMPERATURE SOURCE PRIORITY" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0"
                                Text="Tried top to bottom; the first that produces a reading wins." />
+                    <TextBlock Style="{StaticResource Eyebrow}" Text="SOURCE HEALTH"
+                               Margin="0,16,0,0" />
+                    <ListBox Height="150" Margin="0,6,0,0"
+                             Background="Transparent" BorderThickness="0"
+                             Foreground="{DynamicResource FgMuted}"
+                             FontFamily="Consolas" FontSize="11"
+                             ItemsSource="{Binding SourceHealth}" />
                     <ListBox x:Name="SourceList" Height="130" Margin="0,10,0,0"
                              Background="Transparent" BorderThickness="0"
                              Foreground="{DynamicResource Fg}" FontSize="12" />

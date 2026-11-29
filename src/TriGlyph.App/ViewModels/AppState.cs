@@ -49,6 +49,10 @@ namespace TriGlyph.App.ViewModels
         /// <summary>The structured ring, newest first, as renderable lines.</summary>
         public ObservableCollection<string> Ring { get; } = new ObservableCollection<string>();
 
+        /// <summary>Per-source health lines for the settings panel: name, state,
+        /// last detail, and when it last produced a reading.</summary>
+        public ObservableCollection<string> SourceHealth { get; } = new ObservableCollection<string>();
+
         public ObservableCollection<string> Candidates { get; } = new ObservableCollection<string>();
         public ObservableCollection<string> Reports { get; } = new ObservableCollection<string>();
         public ObservableCollection<string> Log { get; } = new ObservableCollection<string>();

@@ -26,6 +26,23 @@ namespace TriGlyph.Core
         bool TryWrite(TemperatureFrame frame, out string error);
     }
 
+    /// <summary>What happened when the loop asked one source for a reading.</summary>
+    public readonly struct SourceAttempt
+    {
+        public string Name { get; }
+        public bool Succeeded { get; }
+
+        /// <summary>Why it failed, or why a successful reading was rejected.</summary>
+        public string Detail { get; }
+
+        public SourceAttempt(string name, bool succeeded, string detail)
+        {
+            Name = name ?? "";
+            Succeeded = succeeded;
+            Detail = detail ?? "";
+        }
+    }
+
     public sealed class TelemetryTickResult
         {
             public bool Wrote { get; }
@@ -36,10 +53,25 @@ namespace TriGlyph.Core
             /// <summary>True when nothing trustworthy is currently on the panel.</summary>
             public bool IsStale { get; }
 
+            /// <summary>
+            /// Every source the loop asked this tick, in priority order, with what
+            /// became of each. Failover becomes visible instead of inferred: the
+            /// panel shows one number, the user can see which source produced it
+            /// and which ones fell over on the way.
+            /// </summary>
+            public IReadOnlyList<SourceAttempt> Attempts { get; }
+
             /// <summary>The chosen source's caveat, if it has one. Null when clean.</summary>
             public string Caveat { get; }
 
-            public TelemetryTickResult(bool wrote, double? celsius, string sourceName, string message, bool isStale, string caveat = null)
+            public TelemetryTickResult(
+                bool wrote,
+                double? celsius,
+                string sourceName,
+                string message,
+                bool isStale,
+                string caveat = null,
+                IReadOnlyList<SourceAttempt> attempts = null)
             {
                 Wrote = wrote;
                 Celsius = celsius;
@@ -47,6 +79,7 @@ namespace TriGlyph.Core
                 Message = message;
                 IsStale = isStale;
                 Caveat = caveat;
+                Attempts = attempts ?? (IReadOnlyList<SourceAttempt>)Array.Empty<SourceAttempt>();
             }
         }
 
@@ -89,6 +122,7 @@ namespace TriGlyph.Core
                         string chosenSource = null;
                         string chosenCaveat = null;
                         string lastError = "no sources configured";
+            var attempts = new List<SourceAttempt>();
 
                         foreach (ITemperatureSource source in _sources)
                         {
@@ -108,15 +142,19 @@ namespace TriGlyph.Core
                                 {
                                     chosenSource = source.Name;
                                     chosenCaveat = source.Caveat;
+                                    attempts.Add(new SourceAttempt(source.Name, true, null));
                                     break;
                                 }
 
-                    lastError = $"{source.Name}: reading {celsius}C is not finite or outside the panel range; ignored";
+                    string rejected = $"reading {celsius}C is not finite or outside the panel range; ignored";
+                    lastError = $"{source.Name}: {rejected}";
+                    attempts.Add(new SourceAttempt(source.Name, false, rejected));
                     celsius = 0;
                     continue;
                 }
 
                 lastError = $"{source.Name}: {error}";
+                attempts.Add(new SourceAttempt(source.Name, false, error));
                 celsius = 0;
             }
 
@@ -125,7 +163,7 @@ namespace TriGlyph.Core
                 return new TelemetryTickResult(
                     false, null, null,
                     "no temperature source available (" + lastError + ")",
-                    IsStaleNow(now), chosenCaveat);
+                    IsStaleNow(now), null, attempts);
             }
 
             double smoothed = _policy.Push(celsius);
@@ -136,7 +174,7 @@ namespace TriGlyph.Core
                     false, null, chosenSource,
                     $"reading {smoothed:0.#}C from {chosenSource} is outside the panel's " +
                     $"{TemperatureFrame.MinCelsius}-{TemperatureFrame.MaxCelsius}C range; not written",
-                    IsStaleNow(now), chosenCaveat);
+                    IsStaleNow(now), chosenCaveat, attempts);
             }
 
             if (!_writesEnabled)
@@ -144,7 +182,7 @@ namespace TriGlyph.Core
                 return new TelemetryTickResult(
                     false, frame.Celsius, chosenSource,
                     $"read {frame.Celsius}C from {chosenSource}; display write disabled until the device is confirmed",
-                    IsStaleNow(now), chosenCaveat);
+                    IsStaleNow(now), chosenCaveat, attempts);
             }
 
             if (_writeOnlyOnChange && _hasDisplayed && _displayedCelsius == frame.Celsius)
@@ -154,7 +192,7 @@ namespace TriGlyph.Core
                 return new TelemetryTickResult(
                     false, frame.Celsius, chosenSource,
                     $"panel already shows {frame.Celsius}C; unchanged",
-                    IsStaleNow(now), chosenCaveat);
+                    IsStaleNow(now), chosenCaveat, attempts);
             }
 
             if (!_writer.TryWrite(frame, out string writeError))
@@ -162,7 +200,7 @@ namespace TriGlyph.Core
                 return new TelemetryTickResult(
                     false, null, chosenSource,
                     "panel write failed: " + writeError,
-                    IsStaleNow(now), chosenCaveat);
+                    IsStaleNow(now), chosenCaveat, attempts);
             }
 
             _hasDisplayed = true;
@@ -172,7 +210,7 @@ namespace TriGlyph.Core
             return new TelemetryTickResult(
                 true, frame.Celsius, chosenSource,
                 $"{frame.Celsius}C written from {chosenSource}",
-                false, chosenCaveat);
+                false, chosenCaveat, attempts);
         }
 
         /// <summary>
