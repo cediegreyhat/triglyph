@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using TriGlyph.App.Services;
 using TriGlyph.App.Views;
+using TriGlyph.Core;
 
 namespace TriGlyph.App
 {
@@ -17,6 +18,7 @@ namespace TriGlyph.App
         private readonly SettingsView _settings = new SettingsView();
 
         private bool _exiting;
+        private bool _geometryRestored;
 
         public MainWindow(App app, TelemetryHost host)
         {
@@ -33,6 +35,61 @@ namespace TriGlyph.App
 
             ShowPage("dashboard");
             Closing += OnClosing;
+            Loaded += OnLoaded;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            RestoreWindowGeometry();
+            _geometryRestored = true;
+        }
+
+        /// <summary>
+        /// Put the window back where the user left it. Stale geometry (unplugged
+        /// monitor, hand-edited file) has already been zeroed by settings
+        /// Normalize, so an unset value simply means "the XAML default".
+        /// </summary>
+        private void RestoreWindowGeometry()
+        {
+            AppSettings settings = _app.Settings;
+
+            if (settings.WindowWidth > 0)
+            {
+                Width = settings.WindowWidth;
+            }
+
+            if (settings.WindowHeight > 0)
+            {
+                Height = settings.WindowHeight;
+            }
+
+            if (settings.WindowMaximized)
+            {
+                WindowState = WindowState.Maximized;
+            }
+        }
+
+        /// <summary>
+        /// Remember the geometry. RestoreBounds (not Width/Height) is the size to
+        /// persist while maximized, so un-maximizing next launch gets the window
+        /// the user actually resized.
+        /// </summary>
+        private void SaveWindowGeometry()
+        {
+            if (!_geometryRestored)
+            {
+                return;
+            }
+
+            AppSettings settings = _app.Settings;
+            Rect bounds = WindowState == WindowState.Maximized
+                ? RestoreBounds
+                : new Rect(Left, Top, Width, Height);
+
+            settings.WindowWidth = bounds.Width;
+            settings.WindowHeight = bounds.Height;
+            settings.WindowMaximized = WindowState == WindowState.Maximized;
+            _app.SaveSettings();
         }
 
         /// <summary>Called by App before Shutdown so closing is not cancelled by the tray.</summary>
@@ -111,6 +168,7 @@ namespace TriGlyph.App
         {
             if (_exiting)
             {
+                SaveWindowGeometry();
                 return;
             }
 
