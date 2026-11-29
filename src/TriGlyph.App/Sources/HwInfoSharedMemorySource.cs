@@ -42,6 +42,9 @@ namespace TriGlyph.App.Sources
 
         public string Name => TemperatureSourceNames.HwInfoSharedMemory;
 
+        /// <summary>HWiNFO's own CPU sensor is the real thing; nothing to disclaim.</summary>
+        public string Caveat => null;
+
         public bool TryRead(out double celsius, out string error)
         {
             celsius = 0;

@@ -13,6 +13,9 @@ namespace TriGlyph.Tests
             private readonly double _value;
             private readonly bool _success;
             public string Name { get; }
+
+            // No caveat unless a test supplies one.
+            public string Caveat { get; set; }
             public FixedSource(string name, double value, bool success = true)
             {
                 Name = name; _value = value; _success = success;
@@ -128,7 +131,8 @@ namespace TriGlyph.Tests
             var structural = new HidDeviceCandidate
             {
                 Path = @"\\?\hid#vid_dead&pid_beef&mi_01",
-                VendorId = 0xDEAD, ProductId = 0xBEEF,
+                VendorId = 0xDEAD,
+                ProductId = 0xBEEF,
                 UsagePage = DeviceMatcher.VendorDefinedUsagePage,
                 FeatureReportLength = DeviceMatcher.ExpectedFeatureReportLength
             };
@@ -140,7 +144,8 @@ namespace TriGlyph.Tests
             var exact = new HidDeviceCandidate
             {
                 Path = @"\\?\hid#vid_1a2c&pid_4184&mi_01",
-                VendorId = DeviceMatcher.PanelVendorId, ProductId = DeviceMatcher.PanelProductId,
+                VendorId = DeviceMatcher.PanelVendorId,
+                ProductId = DeviceMatcher.PanelProductId,
                 InterfaceNumber = DeviceMatcher.PreferredInterfaceNumber,
                 UsagePage = DeviceMatcher.VendorDefinedUsagePage,
                 FeatureReportLength = DeviceMatcher.ExpectedFeatureReportLength

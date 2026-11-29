@@ -14,6 +14,7 @@ namespace TriGlyph.App.ViewModels
         private string _source = "-";
         private string _device = "not detected";
         private string _matchReason = "";
+        private string _caveat;
         private bool _isStale = true;
         private bool _isConnected;
 
@@ -29,6 +30,11 @@ namespace TriGlyph.App.ViewModels
         public string Source { get => _source; set => Set(ref _source, value); }
         public string Device { get => _device; set => Set(ref _device, value); }
         public string MatchReason { get => _matchReason; set => Set(ref _matchReason, value); }
+
+        /// <summary>The reading source's honesty caveat — a board temperature is not a
+        /// core temperature. Empty string (not null) when nothing is wrong, so views
+        /// can bind visibility without null checks.</summary>
+        public string Caveat { get => _caveat; set => Set(ref _caveat, value); }
         public bool IsStale { get => _isStale; set => Set(ref _isStale, value); }
         public bool IsConnected { get => _isConnected; set => Set(ref _isConnected, value); }
 

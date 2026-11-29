@@ -53,21 +53,28 @@ namespace TriGlyph.App.Views
             MatchText.Text = state.MatchReason;
             SourceText.Text = state.Source;
 
+            // A caveat is the source saying "I can read, but honestly less well
+            // than this looks" - it must be visible, never silently dropped.
+            CaveatText.Text = state.Caveat;
+            CaveatText.Visibility = string.IsNullOrWhiteSpace(state.Caveat)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+
             bool live = !state.IsStale && state.IsConnected;
 
             LiveText.Text = live ? "LIVE" : (state.IsConnected ? "STALE" : "NO PANEL");
             LiveDot.SetResourceReference(Border.BackgroundProperty, live ? "Good" : "Bad");
 
             if (state.Celsius.HasValue && !state.IsStale)
-                        {
-                            // Thresholds are Celsius by definition; the display string may be Fahrenheit.
-                            double c = state.Celsius.Value;
-                            Readout.SetResourceReference(TextBlock.ForegroundProperty, c >= 85 ? "Bad" : c >= 70 ? "Warn" : "Fg");
-                        }
-                        else
-                        {
-                            Readout.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
-                        }
+            {
+                // Thresholds are Celsius by definition; the display string may be Fahrenheit.
+                double c = state.Celsius.Value;
+                Readout.SetResourceReference(TextBlock.ForegroundProperty, c >= 85 ? "Bad" : c >= 70 ? "Warn" : "Fg");
+            }
+            else
+            {
+                Readout.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+            }
         }
 
         private void ApplyAccentGlow()

@@ -10,6 +10,9 @@ namespace TriGlyph.App.Sources
 
         public string Name => TemperatureSourceNames.Manual;
 
+        /// <summary>A typed value is exactly what it says it is.</summary>
+        public string Caveat => null;
+
         public void Set(double celsius) => _value = celsius;
 
         public void Clear() => _value = null;

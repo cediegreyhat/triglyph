@@ -225,14 +225,15 @@ namespace TriGlyph.App.Services
 
             TelemetryTickResult result = _loop.Tick(DateTimeOffset.Now);
 
-                        // Convert in the host, not in the views: State.Display is already in
-                                    // the display unit, Celsius stays raw for colour/threshold logic.
-                                    State.Display = TemperatureUnits.Number(result.Celsius, _settings.Unit);
-                                    State.UnitSuffix = TemperatureUnits.Suffix(_settings.Unit);
-                                    State.Celsius = result.Celsius;
+            // Convert in the host, not in the views: State.Display is already in
+            // the display unit, Celsius stays raw for colour/threshold logic.
+            State.Display = TemperatureUnits.Number(result.Celsius, _settings.Unit);
+            State.UnitSuffix = TemperatureUnits.Suffix(_settings.Unit);
+            State.Celsius = result.Celsius;
             State.Status = result.Message;
             State.Source = result.SourceName ?? "-";
             State.IsStale = result.IsStale;
+            State.Caveat = result.Caveat ?? "";
 
             // Keep the "Recent Activity" log live on every tick, like the TEMP readout.
             State.AppendLog($"{DateTimeOffset.Now:HH:mm:ss}  {result.Message}");

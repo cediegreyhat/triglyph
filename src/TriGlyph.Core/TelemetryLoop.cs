@@ -5,12 +5,20 @@ namespace TriGlyph.Core
 {
     /// <summary>A place CPU temperature can be read from.</summary>
     public interface ITemperatureSource
-    {
-        string Name { get; }
+        {
+            string Name { get; }
 
-        /// <summary>Read Celsius. Returns false with a reason rather than inventing a value.</summary>
-        bool TryRead(out double celsius, out string error);
-    }
+            /// <summary>Read Celsius. Returns false with a reason rather than inventing a value.</summary>
+            bool TryRead(out double celsius, out string error);
+
+            /// <summary>
+            /// Set when this source can read, but honestly less well than it looks:
+            /// the ACPI zone measures the board, not the core. Null when nothing is
+            /// wrong. Reaches the UI so a board number is never mistaken for a core
+            /// number.
+            /// </summary>
+            string Caveat { get; }
+        }
 
     /// <summary>The panel, from the loop's point of view.</summary>
     public interface IPanelWriter
@@ -19,24 +27,28 @@ namespace TriGlyph.Core
     }
 
     public sealed class TelemetryTickResult
-    {
-        public bool Wrote { get; }
-        public double? Celsius { get; }
-        public string SourceName { get; }
-        public string Message { get; }
-
-        /// <summary>True when nothing trustworthy is currently on the panel.</summary>
-        public bool IsStale { get; }
-
-        public TelemetryTickResult(bool wrote, double? celsius, string sourceName, string message, bool isStale)
         {
-            Wrote = wrote;
-            Celsius = celsius;
-            SourceName = sourceName;
-            Message = message;
-            IsStale = isStale;
+            public bool Wrote { get; }
+            public double? Celsius { get; }
+            public string SourceName { get; }
+            public string Message { get; }
+
+            /// <summary>True when nothing trustworthy is currently on the panel.</summary>
+            public bool IsStale { get; }
+
+            /// <summary>The chosen source's caveat, if it has one. Null when clean.</summary>
+            public string Caveat { get; }
+
+            public TelemetryTickResult(bool wrote, double? celsius, string sourceName, string message, bool isStale, string caveat = null)
+            {
+                Wrote = wrote;
+                Celsius = celsius;
+                SourceName = sourceName;
+                Message = message;
+                IsStale = isStale;
+                Caveat = caveat;
+            }
         }
-    }
 
     /// <summary>
     /// One iteration of the read -> smooth -> encode -> write pipeline.
@@ -74,28 +86,30 @@ namespace TriGlyph.Core
         public TelemetryTickResult Tick(DateTimeOffset now)
         {
             double celsius = 0;
-            string chosenSource = null;
-            string lastError = "no sources configured";
+                        string chosenSource = null;
+                        string chosenCaveat = null;
+                        string lastError = "no sources configured";
 
-            foreach (ITemperatureSource source in _sources)
-            {
-                if (source == null)
-                {
-                    continue;
-                }
+                        foreach (ITemperatureSource source in _sources)
+                        {
+                            if (source == null)
+                            {
+                                continue;
+                            }
 
-                if (source.TryRead(out celsius, out string error))
-                {
-                    // Reject bad readings BEFORE they enter smoothing: a NaN would
-                    // throw out of Tick, and an extreme value would poison the EMA
-                    // and hide a healthy lower-priority source.
-                    if (double.IsFinite(celsius) &&
-                        celsius >= TemperatureFrame.MinCelsius &&
-                        celsius <= TemperatureFrame.MaxCelsius)
-                    {
-                        chosenSource = source.Name;
-                        break;
-                    }
+                            if (source.TryRead(out celsius, out string error))
+                            {
+                                // Reject bad readings BEFORE they enter smoothing: a NaN would
+                                // throw out of Tick, and an extreme value would poison the EMA
+                                // and hide a healthy lower-priority source.
+                                if (double.IsFinite(celsius) &&
+                                    celsius >= TemperatureFrame.MinCelsius &&
+                                    celsius <= TemperatureFrame.MaxCelsius)
+                                {
+                                    chosenSource = source.Name;
+                                    chosenCaveat = source.Caveat;
+                                    break;
+                                }
 
                     lastError = $"{source.Name}: reading {celsius}C is not finite or outside the panel range; ignored";
                     celsius = 0;
@@ -111,7 +125,7 @@ namespace TriGlyph.Core
                 return new TelemetryTickResult(
                     false, null, null,
                     "no temperature source available (" + lastError + ")",
-                    IsStaleNow(now));
+                    IsStaleNow(now), chosenCaveat);
             }
 
             double smoothed = _policy.Push(celsius);
@@ -122,7 +136,7 @@ namespace TriGlyph.Core
                     false, null, chosenSource,
                     $"reading {smoothed:0.#}C from {chosenSource} is outside the panel's " +
                     $"{TemperatureFrame.MinCelsius}-{TemperatureFrame.MaxCelsius}C range; not written",
-                    IsStaleNow(now));
+                    IsStaleNow(now), chosenCaveat);
             }
 
             if (!_writesEnabled)
@@ -130,7 +144,7 @@ namespace TriGlyph.Core
                 return new TelemetryTickResult(
                     false, frame.Celsius, chosenSource,
                     $"read {frame.Celsius}C from {chosenSource}; display write disabled until the device is confirmed",
-                    IsStaleNow(now));
+                    IsStaleNow(now), chosenCaveat);
             }
 
             if (_writeOnlyOnChange && _hasDisplayed && _displayedCelsius == frame.Celsius)
@@ -140,7 +154,7 @@ namespace TriGlyph.Core
                 return new TelemetryTickResult(
                     false, frame.Celsius, chosenSource,
                     $"panel already shows {frame.Celsius}C; unchanged",
-                    IsStaleNow(now));
+                    IsStaleNow(now), chosenCaveat);
             }
 
             if (!_writer.TryWrite(frame, out string writeError))
@@ -148,7 +162,7 @@ namespace TriGlyph.Core
                 return new TelemetryTickResult(
                     false, null, chosenSource,
                     "panel write failed: " + writeError,
-                    IsStaleNow(now));
+                    IsStaleNow(now), chosenCaveat);
             }
 
             _hasDisplayed = true;
@@ -158,7 +172,7 @@ namespace TriGlyph.Core
             return new TelemetryTickResult(
                 true, frame.Celsius, chosenSource,
                 $"{frame.Celsius}C written from {chosenSource}",
-                false);
+                false, chosenCaveat);
         }
 
         public void Reset()

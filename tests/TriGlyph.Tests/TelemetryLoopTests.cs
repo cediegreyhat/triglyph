@@ -11,6 +11,7 @@ namespace TriGlyph.Tests
         {
             private readonly Queue<double> _readings;
             public string Name { get; }
+            public string Caveat { get; set; }
             public int ReadCount { get; private set; }
 
             public FakeSource(string name, params double[] readings)
@@ -38,6 +39,7 @@ namespace TriGlyph.Tests
         private sealed class FailingSource : ITemperatureSource
         {
             public string Name => "Broken";
+            public string Caveat => null;
             public bool TryRead(out double celsius, out string error)
             {
                 celsius = 0;
@@ -206,6 +208,45 @@ namespace TriGlyph.Tests
 
             Assert.True(after.Wrote);   // the duplicate-suppression memory was cleared
             Assert.Equal(2, writer.Written.Count);
+        }
+
+        [Fact]
+        public void A_source_caveat_reaches_the_tick_result()
+
+        {
+            var writer = new RecordingWriter();
+            var src = new FakeSource("ACPI", 50) { Caveat = "ACPI thermal zone usually measures the motherboard" };
+            var loop = new TelemetryLoop(new[] { (ITemperatureSource)src }, writer, TemperaturePolicy.Default);
+
+            var r = loop.Tick(T0);
+
+            Assert.True(r.Wrote);
+            Assert.Equal("ACPI thermal zone usually measures the motherboard", r.Caveat);
+        }
+
+        [Fact]
+        public void A_source_without_a_caveat_reports_none()
+        {
+            var writer = new RecordingWriter();
+            var loop = new TelemetryLoop(
+                new[] { (ITemperatureSource)new FakeSource("LHM", 50) }, writer, TemperaturePolicy.Default);
+
+            Assert.Null(loop.Tick(T0).Caveat);
+        }
+
+        [Fact]
+        public void The_chosen_sources_caveat_survives_a_write_only_on_change_tick()
+        {
+            var writer = new RecordingWriter();
+            var src = new FakeSource("ACPI", 50, 50) { Caveat = "board not core" };
+            var loop = new TelemetryLoop(new[] { (ITemperatureSource)src }, writer,
+                TemperaturePolicy.Default, writeOnlyOnChange: true);
+
+            loop.Tick(T0);
+            var second = loop.Tick(T0.AddSeconds(1));
+
+            Assert.False(second.Wrote);   // suppressed as an unchanged write
+            Assert.Equal("board not core", second.Caveat);   // but the caveat still travels
         }
 
         [Fact]

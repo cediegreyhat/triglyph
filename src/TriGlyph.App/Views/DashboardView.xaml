@@ -71,10 +71,13 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource Eyebrow}" Text="SOURCE" />
                         <TextBlock x:Name="SourceText" Text="-" Margin="0,8,0,0"
-                                   FontSize="15" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource Fg}" TextWrapping="Wrap" />
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
-                                   Text="Priority is configured in Settings. No driver, no admin." />
+                                                           FontSize="15" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource Fg}" TextWrapping="Wrap" />
+                                                <TextBlock x:Name="CaveatText" Style="{StaticResource Muted}"
+                                                           Margin="0,6,0,0" TextWrapping="Wrap"
+                                                           Visibility="Collapsed" />
+                                                <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                                           Text="Priority is configured in Settings. No driver, no admin." />
                     </StackPanel>
                 </Border>
             </Grid>
