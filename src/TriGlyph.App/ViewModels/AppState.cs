@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -19,6 +20,13 @@ namespace TriGlyph.App.ViewModels
         private bool _isConnected;
 
         public event PropertyChangedEventHandler PropertyChanged;
+
+        // The dispatcher that created this state. Every mutation must happen on
+        // it: cross-thread mutation is only "safe today" because the dispatcher
+        // timer happens to be the sole actor, and the day a background writer
+        // appears it corrupts the bound collections with no error at all.
+        private readonly System.Windows.Threading.Dispatcher _owner =
+            System.Windows.Threading.Dispatcher.CurrentDispatcher;
 
         public string Display { get => _display; set => Set(ref _display, value); }
         public string UnitSuffix { get => _unitSuffix; set => Set(ref _unitSuffix, value); }
@@ -44,6 +52,11 @@ namespace TriGlyph.App.ViewModels
 
         public void AppendLog(string line)
         {
+            if (!_owner.CheckAccess())
+            {
+                throw new InvalidOperationException("AppState.AppendLog mutated off the UI thread");
+            }
+
             string safe = (line ?? "").Replace('\r', ' ').Replace('\n', ' ');
             if (safe.Length > 300) safe = safe.Substring(0, 300) + "…";
             Log.Insert(0, safe);
@@ -55,6 +68,12 @@ namespace TriGlyph.App.ViewModels
 
         private void Set<T>(ref T field, T value, [CallerMemberName] string name = null)
         {
+            if (!_owner.CheckAccess())
+            {
+                throw new InvalidOperationException(
+                    "AppState." + name + " mutated off the UI thread");
+            }
+
             if (Equals(field, value))
             {
                 return;

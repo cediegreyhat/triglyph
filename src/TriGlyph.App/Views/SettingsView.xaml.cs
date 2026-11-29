@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -77,6 +78,9 @@ namespace TriGlyph.App.Views
             TrayCheck.IsChecked = app.Settings.MinimizeToTray;
 
             _loading = false;
+
+            _host.Ticked += OnTicked;
+            _host.State.PropertyChanged += OnStatePropertyChanged;
 
             RebuildSourceList();
             UpdatePinnedText();
@@ -316,9 +320,33 @@ namespace TriGlyph.App.Views
 
         private void Reload_Click(object sender, RoutedEventArgs e)
         {
+            // Detach first: Initialize re-populates every control, and re-running
+            // it on the same host stacked duplicate handlers per click.
+            Detach();
             _app.ReloadSettings();
             Initialize(_host, _app);
             SettingsStatus.Text = "reloaded";
+        }
+
+        private void Detach()
+        {
+            _saveDebounce?.Stop();
+            if (_host != null)
+            {
+                _host.Ticked -= OnTicked;
+                _host.State.PropertyChanged -= OnStatePropertyChanged;
+            }
+        }
+
+        private void OnTicked(TelemetryTickResult result)
+        {
+            // The settings view renders no telemetry; the subscription exists so
+            // the host has a live listener while the view is open, and so the
+            // source-health panel refreshes on the same cadence.
+        }
+
+        private void OnStatePropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
         }
     }
 }

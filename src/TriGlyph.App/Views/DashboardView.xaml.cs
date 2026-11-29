@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -25,22 +26,48 @@ namespace TriGlyph.App.Views
 
             DataContext = host.State;
 
+            // Named handlers, not lambdas: a lambda subscription can never be
+            // detached, and each Settings reload used to stack another one.
             host.Ticked += OnTicked;
-            host.State.PropertyChanged += (s, e) => Refresh();
+            host.State.PropertyChanged += OnStatePropertyChanged;
 
-            Loaded += (s, e) =>
-            {
-                ApplyAccentGlow();
-                Refresh();
-            };
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
         }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            ApplyAccentGlow();
+            Refresh();
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            if (_host == null)
+            {
+                return;
+            }
+
+            _host.Ticked -= OnTicked;
+            _host.State.PropertyChanged -= OnStatePropertyChanged;
+        }
+
+        private void OnStatePropertyChanged(object sender, PropertyChangedEventArgs e) => Refresh();
 
         private void OnTicked(TelemetryTickResult result) => Refresh();
 
         private void Refresh()
         {
-            if (_host == null || !IsLoaded)
+            if (_host == null)
             {
+                return;
+            }
+
+            if (!IsLoaded)
+            {
+                // Not drawn yet. Say so, rather than leaving the previous
+                // (possibly empty) content looking like a real reading.
+                StatusText.Text = "starting up";
                 return;
             }
 
