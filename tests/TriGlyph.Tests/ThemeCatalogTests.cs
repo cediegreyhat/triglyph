@@ -111,7 +111,51 @@ namespace TriGlyph.Tests
         }
 
         [Fact]
-        public void A_user_theme_overrides_a_built_in_of_the_same_name()
+                public void A_broken_user_theme_file_does_not_clobber_the_built_in()
+                {
+                    // A malformed glass.json used to fall back to a default instance named
+                    // "glass" and overwrite the good built-in with defaults.
+                    string dir = Path.Combine(Path.GetTempPath(), "kf420-themes-" + System.Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(dir);
+                    try
+                    {
+                        File.WriteAllText(Path.Combine(dir, "glass.json"), "{ this is not json");
+
+                        var catalog = ThemeCatalog.LoadFrom(dir);
+
+                        Assert.Equal("#030507", catalog["glass"].Background);
+                        Assert.Equal("#00D4FF", catalog["glass"].Accent);
+                    }
+                    finally
+                    {
+                        Directory.Delete(dir, true);
+                    }
+                }
+
+                [Fact]
+                public void A_user_theme_with_no_name_does_not_become_glass()
+                {
+                    // Same clobber by another door: valid JSON with no name normalizes to
+                    // "glass" and would replace the built-in.
+                    string dir = Path.Combine(Path.GetTempPath(), "kf420-themes-" + System.Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(dir);
+                    try
+                    {
+                        File.WriteAllText(Path.Combine(dir, "nameless.json"),
+                            @"{ ""background"": ""#0A0A0A"", ""text"": ""#FFFFFF"", ""accent"": ""#123456"" }");
+
+                        var catalog = ThemeCatalog.LoadFrom(dir);
+
+                        Assert.Equal("#030507", catalog["glass"].Background);
+                    }
+                    finally
+                    {
+                        Directory.Delete(dir, true);
+                    }
+                }
+
+                [Fact]
+                public void A_user_theme_overrides_a_built_in_of_the_same_name()
         {
             string dir = Path.Combine(Path.GetTempPath(), "kf420-themes-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
