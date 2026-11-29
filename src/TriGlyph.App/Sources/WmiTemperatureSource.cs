@@ -177,7 +177,7 @@ namespace TriGlyph.App.Sources
                     "SELECT CurrentReading FROM Win32_TemperatureProbe"))
                 {
                     using var results_probe = searcher.Get();
-                foreach (ManagementBaseObject probe in results_probe)
+                    foreach (ManagementBaseObject probe in results_probe)
                     {
                         using (probe)
                         {
@@ -201,16 +201,19 @@ namespace TriGlyph.App.Sources
                                 continue;
                             }
 
-                            // Win32_TemperatureProbe reports tenths of a degree on most
-                            // implementations; normalise anything implausibly large.
-                            if (value > 1000)
-                            {
-                                value /= 10.0;
-                            }
+                            // CurrentReading is tenths of a Kelvin per CIM - the same
+                            // unit family as the ACPI path. The old ">1000 means
+                            // tenths" heuristic rejected every genuine reading (3081.5
+                            // tenths-K = 35 C is under 1000 and far over a 150
+                            // Celsius ceiling), and let a Celsius-scaled 350 pass as
+                            // if it were 35 C. One conversion, applied always; the
+                            // 0-150 range check below now operates on real Celsius.
+                            double c = ThermalUnits.KelvinTenthsToCelsius(value);
 
-                            if (value >= 0 && value <= 150 && value > best)
+                            if (c >= TemperatureFrame.MinCelsius &&
+                                c <= TemperatureFrame.MaxCelsius && c > best)
                             {
-                                best = value;
+                                best = c;
                             }
                         }
                     }
@@ -259,9 +262,10 @@ namespace TriGlyph.App.Sources
 
                         // Reported in tenths of a degree Kelvin.
                         double deciKelvin = Convert.ToDouble(raw, CultureInfo.InvariantCulture);
-                        double c = deciKelvin / 10.0 - 273.15;
+                        double c = ThermalUnits.KelvinTenthsToCelsius(deciKelvin);
 
-                        if (c >= 0 && c <= 150 && c > best)
+                        if (c >= TemperatureFrame.MinCelsius &&
+                            c <= TemperatureFrame.MaxCelsius && c > best)
                         {
                             best = c;
                         }
