@@ -2,6 +2,38 @@
 
 All notable changes to TriGlyph. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] - 2026-11-30
+
+"Honest Daily Driver" - the release that closes the gap between what
+TriGlyph promises and what it does. Three independent audits found 38
+findings; the owner's machine supplied 23 days of real-hardware evidence.
+Every verified bug is fixed with a regression test, every silent failure
+now speaks, and the two features that produce data the project needs -
+the structured log ring and the descriptor exports - are in.
+
+### Added
+- **Event ring + Log view.** A bounded, structured ring of ticks, failovers, caveats, write failures and device decisions (`TriGlyph.Core.DiagnosticsLog`), rendered in a new Log page, with a **Copy diagnostics bundle** button producing version, device, settings (secret-shaped lines redacted) and recent events - the same shape as `crash.log` plus context.
+- **Source health panel.** Per-source live/failed state, last success time and caveat beside the priority list in Settings, so failover is a fact on screen instead of an inference.
+- **Descriptor export.** One click on the Advanced page writes the connected panel's descriptor (identity, raw bytes, decoded inventory) to `%APPDATA%\TriGlyph\logs\descriptor-export.txt`; `TRIGLYPH_DUMP_DESCRIPTOR=1` dumps every enumerated interface's capabilities at startup without a rebuild.
+- **Window geometry persistence.** Size and maximized state round-trip through settings; impossible values (unplugged monitor, hand-edited file) reset to unset rather than restoring a window nobody can click.
+
+### Fixed
+- **°F display (F1/F2).** Fahrenheit mode showed the Celsius number with an F suffix, in the dashboard and the tray tooltip. Conversion now happens in Core before anything binds; thresholds still reason in Celsius.
+- **Startup and dispatch honesty (F13/F14/F15).** A startup failure reports and exits instead of zombifying as a windowless process; dispatcher exceptions surface to the user and the log ring; the crash logger itself can no longer fail silently.
+- **WMI units (T1).** `Win32_TemperatureProbe` readings were interpreted with a `>1000 means tenths` heuristic that rejected every genuine reading and accepted Celsius-scaled garbage; both WMI paths convert tenths of Kelvin in one tested place (`ThermalUnits`).
+- **Theme clobber (P1).** A malformed or nameless user `themes/*.json` overwrote the built-in preset it named with a half-repaired default; strict `TryFromJson` plus a de-defaulted `Name` initializer close both doors.
+- **AIDA64 (T3/T7).** The VirtualQuery->Copy window is guarded against the uncatchable `AccessViolationException`; the cached view is dropped and re-mapped on a cadence so a restarted AIDA64 cannot serve a stale snapshot; the registry mirror failure names its exception.
+- **Enumeration diagnostics (T4).** A share-violation now reports "another program holds it open" instead of silently shrinking the candidate list to look like an unplugged panel.
+- **Reconfigure discipline (F4/F6/F20).** A settings change no longer discards the loop's smoothing window and dedup state per slider event; `ReloadSettings` re-pins the device; the writer and write-permission recompute on device change.
+- **Settings consistency (F21/F3/T9).** Every control persists on change; an invalid accent says why it was dropped; the manual box refuses NaN/Infinity and out-of-panel values with the reason.
+- **Hygiene (F7/F9/F16).** `AppState` mutations are thread-guarded; view subscriptions are detachable and detached; an undrawn dashboard says "starting up" instead of showing stale data.
+- **Console default (P2).** The raw-report console's default payload is the legal padded frame, built by Core and verified by policy, instead of a 6-byte stub that always failed.
+- **Tray (F22 + honesty).** Double-install guard; the tooltip carries the source caveat in a compact form.
+
+### Removed
+- `BlankOnIdle`/`BlankAfterSeconds` - nothing read them and blanking is impossible per `docs/PROTOCOL.md`; files naming them still load, keys dropped on next save.
+- The dead `WindowsTemperatureProbe` source, from every layer it touched.
+
 ## [Unreleased]
 
 ### Fixed

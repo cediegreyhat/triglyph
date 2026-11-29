@@ -31,6 +31,14 @@ The build runs on Linux. The Windows CI job is the only check that the WPF
 project compiles against the real desktop SDK, so keep XAML changes conservative
 and read that job's result before merging.
 
+### MSBuild question-build race
+
+On at least one Windows host, `dotnet build -q` / `dotnet test` intermittently
+fails with a garbled one-line `MSBUILD : error :` and no MSB code - a race
+between one project's clean and another's build on a fresh `bin/`/`obj/`. Build
+at default or `-v m` verbosity (`dotnet build -v m`, then
+`dotnet test --no-build`); quiet mode only becomes reliable once `obj/` exists.
+
 ## Adding a temperature source
 
 Add the source behind an interface in `TriGlyph.Core`, register it in the
