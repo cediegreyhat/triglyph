@@ -16,6 +16,7 @@ namespace TriGlyph.App
         private readonly DashboardView _dashboard = new DashboardView();
         private readonly AdvancedView _advanced = new AdvancedView();
         private readonly SettingsView _settings = new SettingsView();
+        private readonly LogView _log = new LogView();
 
         private bool _exiting;
         private bool _geometryRestored;
@@ -32,6 +33,7 @@ namespace TriGlyph.App
             _dashboard.Initialize(host, app);
             _advanced.Initialize(host, app);
             _settings.Initialize(host, app);
+            _log.Initialize(host, app);
 
             ShowPage("dashboard");
             Closing += OnClosing;
@@ -118,6 +120,9 @@ namespace TriGlyph.App
                     break;
                 case "settings":
                     ContentHost.Content = _settings;
+                    break;
+                case "log":
+                    ContentHost.Content = _log;
                     break;
                 default:
                     ContentHost.Content = _dashboard;

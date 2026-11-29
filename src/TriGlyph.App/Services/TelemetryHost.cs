@@ -25,6 +25,13 @@ namespace TriGlyph.App.Services
 
         public AppState State { get; } = new AppState();
 
+        /// <summary>
+        /// The structured event ring. Recent Activity (State.Log) is the human
+        /// skim; this is the machine-readable twin the Log view renders and the
+        /// diagnostics bundle serialises.
+        /// </summary>
+        public DiagnosticsLog Ring { get; } = new DiagnosticsLog();
+
         public DeviceMatch Match { get; private set; }
         public List<HidDeviceCandidate> Candidates { get; private set; } = new List<HidDeviceCandidate>();
         public HidReportDescriptor Descriptor { get; private set; }
@@ -115,7 +122,10 @@ namespace TriGlyph.App.Services
             foreach (string line in enumerationDiagnostics)
             {
                 State.AppendLog("enumerate: " + line);
+                Ring.Add(DateTimeOffset.Now, "enumerate", line);
             }
+
+            RefreshRingView();
 
             Match = !string.IsNullOrEmpty(_settings.PinnedDevicePath)
                 ? PinTo(_settings.PinnedDevicePath)
@@ -264,6 +274,35 @@ namespace TriGlyph.App.Services
         public ReportConsolePolicy ConsolePolicy =>
             new ReportConsolePolicy(_settings.UnsafeWritesArmed);
 
+        /// <summary>
+        /// Structured kinds, so the Log view and the bundle can group: a plain
+        /// successful tick, a caveat-bearing one, a failed write, and a stale
+        /// recovery are different events even when the prose rhymes.
+        /// </summary>
+        private void RecordTick(TelemetryTickResult result)
+        {
+            string kind = !result.Wrote && !string.IsNullOrEmpty(result.Caveat)
+                ? "caveat"
+                : result.Wrote ? "tick" : result.IsStale ? "stale" : "no-write";
+
+            Ring.Add(DateTimeOffset.Now, kind, result.Message);
+            if (!string.IsNullOrEmpty(result.Caveat) && result.Wrote)
+            {
+                Ring.Add(DateTimeOffset.Now, "caveat", result.Caveat);
+            }
+
+            RefreshRingView();
+        }
+
+        private void RefreshRingView()
+        {
+            State.Ring.Clear();
+            foreach (LogEntry entry in Ring.Recent(200))
+            {
+                State.Ring.Add(entry.ToString());
+            }
+        }
+
         private void OnTick(object sender, EventArgs e)
         {
             if (_loop == null)
@@ -285,6 +324,7 @@ namespace TriGlyph.App.Services
 
             // Keep the "Recent Activity" log live on every tick, like the TEMP readout.
             State.AppendLog($"{DateTimeOffset.Now:HH:mm:ss}  {result.Message}");
+            RecordTick(result);
 
             Ticked?.Invoke(result);
         }

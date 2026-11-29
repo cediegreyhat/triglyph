@@ -124,6 +124,8 @@
                                  Content="Advanced" Tag="advanced" Checked="Nav_Checked" />
                     <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}"
                                  Content="Settings" Tag="settings" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavLog" Style="{StaticResource NavButton}"
+                                 Content="Log" Tag="log" Checked="Nav_Checked" />
 
                     <Border Style="{StaticResource CardInset}" Margin="4,20,4,0">
                         <StackPanel>

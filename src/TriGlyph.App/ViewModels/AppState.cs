@@ -46,6 +46,9 @@ namespace TriGlyph.App.ViewModels
         public bool IsStale { get => _isStale; set => Set(ref _isStale, value); }
         public bool IsConnected { get => _isConnected; set => Set(ref _isConnected, value); }
 
+        /// <summary>The structured ring, newest first, as renderable lines.</summary>
+        public ObservableCollection<string> Ring { get; } = new ObservableCollection<string>();
+
         public ObservableCollection<string> Candidates { get; } = new ObservableCollection<string>();
         public ObservableCollection<string> Reports { get; } = new ObservableCollection<string>();
         public ObservableCollection<string> Log { get; } = new ObservableCollection<string>();

@@ -1,0 +1,28 @@
+<UserControl x:Class="TriGlyph.App.Views.LogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{DynamicResource AppFontFamily}">
+    <StackPanel Margin="0,0,6,0">
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <Grid>
+                    <TextBlock Style="{StaticResource Eyebrow}" Text="EVENT RING" />
+                    <Button Content="Copy diagnostics bundle" HorizontalAlignment="Right"
+                            Style="{StaticResource GhostButton}" Padding="12,5"
+                            Click="CopyBundle_Click" />
+                </Grid>
+                <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0"
+                           Text="Structured events - ticks, caveats, write failures, device decisions - newest first. The bundle is everything an issue needs: version, device, settings (secret-shaped lines redacted) and these events." />
+                <ListBox x:Name="RingList" Height="360" Margin="0,10,0,0"
+                         Background="Transparent" BorderThickness="0"
+                         Foreground="{DynamicResource FgMuted}"
+                         FontFamily="Consolas" FontSize="11"
+                         ItemsSource="{Binding Ring}" />
+                <TextBlock x:Name="BundleStatus" Style="{StaticResource Muted}"
+                           Margin="0,10,0,0" Text="" />
+            </StackPanel>
+        </Border>
+
+    </StackPanel>
+</UserControl>
