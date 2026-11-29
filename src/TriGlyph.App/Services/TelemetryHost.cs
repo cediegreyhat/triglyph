@@ -79,7 +79,15 @@ namespace TriGlyph.App.Services
 
         public void RefreshDevice()
         {
-            Candidates = HidEnumerator.Enumerate();
+            Candidates = HidEnumerator.Enumerate(out List<string> enumerationDiagnostics);
+
+            // Enumeration failures used to be indistinguishable from "no HID
+            // present" - a vendor tool holding the panel open looked exactly like
+            // an unplugged one. They now name themselves in the log.
+            foreach (string line in enumerationDiagnostics)
+            {
+                State.AppendLog("enumerate: " + line);
+            }
 
             Match = !string.IsNullOrEmpty(_settings.PinnedDevicePath)
                 ? PinTo(_settings.PinnedDevicePath)
@@ -89,6 +97,14 @@ namespace TriGlyph.App.Services
             foreach (HidDeviceCandidate c in Candidates)
             {
                 State.Candidates.Add(c.ToString());
+            }
+
+            if (Candidates.Count == 0 && enumerationDiagnostics.Count > 0)
+            {
+                State.Device = "not detected";
+                State.MatchReason = "no interfaces could be read - see Recent Activity for why";
+                State.IsConnected = false;
+                return;
             }
 
             if (Match.Candidate == null)

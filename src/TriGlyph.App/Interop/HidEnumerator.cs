@@ -13,8 +13,15 @@ namespace TriGlyph.App.Interop
     /// </summary>
     internal static class HidEnumerator
     {
-        public static List<HidDeviceCandidate> Enumerate()
+        /// <summary>
+        /// Walk the HID interfaces, with diagnostics. A failure that silently
+        /// shrinks the candidate list is indistinguishable from "no HID present" -
+        /// exactly the ambiguity that hides a vendor tool holding the panel, which
+        /// is the conflict the per-write model exists to tolerate.
+        /// </summary>
+        public static List<HidDeviceCandidate> Enumerate(out List<string> diagnostics)
         {
+            diagnostics = new List<string>();
             var found = new List<HidDeviceCandidate>();
 
             Guid hidGuid;
@@ -26,6 +33,7 @@ namespace TriGlyph.App.Interop
 
             if (set == HidNative.INVALID_HANDLE_VALUE)
             {
+                diagnostics.Add("device enumeration failed outright: win32 " + LastError());
                 return found;
             }
 
@@ -51,16 +59,18 @@ namespace TriGlyph.App.Interop
 
                         if (!HidNative.SetupDiGetDeviceInterfaceDetail(set, ref interfaceData, detail, required, out required, IntPtr.Zero))
                         {
+                            diagnostics.Add("could not read interface " + index + " detail: win32 " + LastError());
                             continue;
                         }
 
                         string path = Marshal.PtrToStringUni(new IntPtr(detail.ToInt64() + 4));
                         if (string.IsNullOrEmpty(path))
                         {
+                            diagnostics.Add("interface " + index + " returned no device path");
                             continue;
                         }
 
-                        HidDeviceCandidate candidate = Describe(path);
+                        HidDeviceCandidate candidate = Describe(path, diagnostics);
                         if (candidate != null)
                         {
                             found.Add(candidate);
@@ -80,7 +90,10 @@ namespace TriGlyph.App.Interop
             return found;
         }
 
-        private static HidDeviceCandidate Describe(string path)
+        /// <summary>For callers that do not report diagnostics.</summary>
+        public static List<HidDeviceCandidate> Enumerate() => Enumerate(out _);
+
+        private static HidDeviceCandidate Describe(string path, List<string> diagnostics)
         {
             // Query-only open: we need the caps, not write access.
             IntPtr handle = HidNative.CreateFile(path, 0,
@@ -89,6 +102,11 @@ namespace TriGlyph.App.Interop
 
             if (handle == HidNative.INVALID_HANDLE_VALUE)
             {
+                int error = LastError();
+                string note = error == 32
+                    ? "another program holds it open (a vendor sensor tool? - close it and rescan)"
+                    : "win32 " + error;
+                diagnostics.Add("could not open " + DescribeName(path) + ": " + note);
                 return null;
             }
 
@@ -148,6 +166,16 @@ namespace TriGlyph.App.Interop
             {
                 HidNative.CloseHandle(handle);
             }
+        }
+
+        /// <summary>The error from the last P/Invoke that set it.</summary>
+        private static int LastError() => Marshal.GetLastWin32Error();
+
+        /// <summary>A full path is unreadable in a log line; show its vid/pid tail.</summary>
+        private static string DescribeName(string path)
+        {
+            int at = path != null ? path.IndexOf("#vid_", StringComparison.OrdinalIgnoreCase) : -1;
+            return at >= 0 && path.Length > at + 20 ? path.Substring(at + 1, 18) : "a HID interface";
         }
 
         /// <summary>Interface numbers appear in the device path as "&amp;mi_01".</summary>
