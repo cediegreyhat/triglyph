@@ -99,9 +99,32 @@ namespace TriGlyph.App.Views
                 return;
             }
 
-            _app.Settings.AccentColor = AccentBox.Text;
-            _app.Settings.Normalize();
-            _app.ApplyTheme(_app.Settings.Theme);
+            // A half-typed "#F" is normal while typing, so an incomplete value is
+            // neither stored nor scolded - but a complete-but-invalid one must say
+            // why it is being dropped instead of failing silently.
+            string text = AccentBox.Text ?? "";
+            string normalized = AppSettings.NormalizeHexColor(text);
+
+            if (normalized.Length > 0)
+            {
+                _app.Settings.AccentColor = normalized;
+                _app.ApplyTheme(_app.Settings.Theme);
+                _app.SaveSettings();
+                SettingsStatus.Text = "accent applied";
+                return;
+            }
+
+            if (text.Trim().Length == 0)
+            {
+                // Cleared means "back to the theme's own accent".
+                _app.Settings.AccentColor = "";
+                _app.ApplyTheme(_app.Settings.Theme);
+                _app.SaveSettings();
+                SettingsStatus.Text = "accent reverted to the theme default";
+                return;
+            }
+
+            SettingsStatus.Text = "accent must be #RRGGBB (or empty for the theme default)";
         }
 
         private void Unit_Changed(object sender, SelectionChangedEventArgs e)
@@ -113,6 +136,7 @@ namespace TriGlyph.App.Views
 
             _app.Settings.Unit = UnitBox.SelectedIndex == 0 ? TemperatureUnit.Celsius : TemperatureUnit.Fahrenheit;
             _host.Reconfigure();
+            _app.SaveSettings();
         }
 
         private void Smoothing_Changed(object sender, SelectionChangedEventArgs e)
@@ -124,6 +148,7 @@ namespace TriGlyph.App.Views
 
             _app.Settings.Smoothing = (SmoothingMode)SmoothingBox.SelectedIndex;
             _host.Reconfigure();
+            _app.SaveSettings();
         }
 
         private void Refresh_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -136,6 +161,7 @@ namespace TriGlyph.App.Views
             RefreshLabel.Text = e.NewValue.ToString("0.##", CultureInfo.InvariantCulture) + " s";
             _app.Settings.RefreshSeconds = e.NewValue;
             _host.Reconfigure();
+            _app.SaveSettings();
         }
 
         private void WriteOnChange_Changed(object sender, RoutedEventArgs e)
@@ -147,6 +173,7 @@ namespace TriGlyph.App.Views
 
             _app.Settings.WriteOnlyOnChange = WriteOnChangeCheck.IsChecked == true;
             _host.Reconfigure();
+            _app.SaveSettings();
         }
 
         private void Autostart_Changed(object sender, RoutedEventArgs e)
@@ -243,18 +270,22 @@ namespace TriGlyph.App.Views
             RebuildSourceList();
             SourceList.SelectedIndex = target;
             _host.Reconfigure();
+            _app.SaveSettings();
         }
 
         private void Manual_Click(object sender, RoutedEventArgs e)
         {
-            if (!double.TryParse(ManualBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+            // double.TryParse would accept "NaN"; the loop would then reject it
+            // silently and the status line would claim success. TryParseCelsius
+            // refuses non-finite and out-of-panel-range values with the reason.
+            if (!TemperatureUnits.TryParseCelsius(ManualBox.Text, out double value, out string error))
             {
-                SettingsStatus.Text = "manual value must be a number";
+                SettingsStatus.Text = "manual value rejected: " + error;
                 return;
             }
 
             _host.SetManual(value);
-            SettingsStatus.Text = "manual value set to " + value.ToString("0.#", CultureInfo.InvariantCulture);
+            SettingsStatus.Text = "manual value set to " + value.ToString("0.#", CultureInfo.InvariantCulture) + " C";
         }
 
         private void Save_Click(object sender, RoutedEventArgs e)

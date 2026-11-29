@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace TriGlyph.Core
 {
@@ -36,6 +37,41 @@ namespace TriGlyph.Core
                     : "--";
 
             public static string Suffix(TemperatureUnit unit) => unit == TemperatureUnit.Celsius ? "C" : "F";
+
+        /// <summary>
+        /// Parse a hand-typed Celsius value with an explanation when it is refused.
+        /// double.TryParse accepts "NaN" and "Infinity", which the loop would then
+        /// reject in silence - the user sees "set to NaN" and a dead readout. A
+        /// rejection always says why.
+        /// </summary>
+        public static bool TryParseCelsius(string text, out double celsius, out string error)
+        {
+            celsius = 0;
+            error = null;
+
+            if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
+            {
+                error = "\"" + (text ?? "").Trim() + "\" is not a number";
+                return false;
+            }
+
+            if (double.IsNaN(parsed) || double.IsInfinity(parsed))
+            {
+                error = "\"" + text.Trim() + "\" is not a finite temperature";
+                return false;
+            }
+
+            if (parsed < TemperatureFrame.MinCelsius || parsed > TemperatureFrame.MaxCelsius)
+            {
+                error = string.Format(CultureInfo.InvariantCulture,
+                    "{0:0.#} C is outside the panel's {1}-{2} C range",
+                    parsed, TemperatureFrame.MinCelsius, TemperatureFrame.MaxCelsius);
+                return false;
+            }
+
+            celsius = parsed;
+            return true;
+        }
 
         /// <summary>
         /// Render a Celsius reading for display. A non-finite reading renders as
