@@ -61,7 +61,7 @@ namespace TriGlyph.Core
     {
         private readonly IReadOnlyList<ITemperatureSource> _sources;
         private readonly IPanelWriter _writer;
-        private readonly TemperaturePolicy _policy;
+        private TemperaturePolicy _policy;   // swappable via SetPolicy
         private readonly bool _writeOnlyOnChange;
         private readonly bool _writesEnabled;
 
@@ -173,6 +173,20 @@ namespace TriGlyph.Core
                 true, frame.Celsius, chosenSource,
                 $"{frame.Celsius}C written from {chosenSource}",
                 false, chosenCaveat);
+        }
+
+        /// <summary>
+        /// Swap the policy without rebuilding. The loop-relevant identity (sources,
+        /// write mode, device) did not change - only how readings are smoothed or
+        /// interpreted. Smoothing state necessarily restarts (a new alpha or mode
+        /// has no history); the duplicate-suppression memory and the freshness
+        /// clock survive, so the panel does not re-send an identical frame or
+        /// cry stale because a slider moved.
+        /// </summary>
+        public void SetPolicy(TemperaturePolicy policy)
+        {
+            _policy = policy ?? throw new ArgumentNullException(nameof(policy));
+            _policy.Reset();
         }
 
         public void Reset()

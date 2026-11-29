@@ -21,6 +21,7 @@ namespace TriGlyph.App.Services
         private TelemetryLoop _loop;
         private HidPanelWriter _writer;
         private List<ITemperatureSource> _sources;
+        private LoopSettingsKey _appliedKey;
 
         public AppState State { get; } = new AppState();
 
@@ -40,7 +41,7 @@ namespace TriGlyph.App.Services
         public void Start()
         {
             RefreshDevice();
-            Rebuild();
+            EnsureLoopCurrent();
 
             _timer.Interval = TimeSpan.FromSeconds(_settings.RefreshSeconds);
             _timer.Start();
@@ -53,28 +54,55 @@ namespace TriGlyph.App.Services
         public void Reconfigure()
         {
             _timer.Interval = TimeSpan.FromSeconds(_settings.RefreshSeconds);
-            Rebuild();
+            EnsureLoopCurrent();
         }
 
-        /// <summary>Replace settings after a disk reload and reconfigure everything.</summary>
+        /// <summary>
+        /// Replace settings after a disk reload. RefreshDevice is part of this:
+        /// a changed PinnedDevicePath has to re-pin, which previously waited for
+        /// a manual Rescan.
+        /// </summary>
         public void UpdateSettings(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
-            Reconfigure();
+            _timer.Interval = TimeSpan.FromSeconds(_settings.RefreshSeconds);
+            RefreshDevice();
+            EnsureLoopCurrent();
         }
 
-        private void Rebuild()
+        /// <summary>
+        /// Rebuild the loop only when the loop-relevant identity actually
+        /// changed. Rebuilding discards the smoothing window and the
+        /// duplicate-suppression state, so a settings change that does not
+        /// affect the loop (unit, smoothing mode, refresh rate - all of which a
+        /// slider drag fires per event) must not reset it.
+        /// </summary>
+        private void EnsureLoopCurrent()
         {
             _sources = SourceFactory.Build(_settings, _manual);
 
             var policy = new TemperaturePolicy(
                 _settings.Unit, _settings.Smoothing, _settings.EmaAlpha, TimeSpan.FromSeconds(10));
 
-            _writer = new HidPanelWriter(Match?.Candidate?.Path);
+            string devicePath = Match?.Candidate?.Path;
             // Never auto-write to a structurally matched, unverified device.
             // Pinning the exact path in Settings restores exact-match confidence.
             bool writesEnabled = Match != null && Match.Candidate != null && !Match.RequiresConfirmation;
+
+            var key = new LoopSettingsKey(_sources, _settings.WriteOnlyOnChange, devicePath, writesEnabled);
+            if (_appliedKey != null && _appliedKey == key && _loop != null)
+            {
+                // Same loop identity: swap the policy instead of discarding the
+                // loop. The smoothing window necessarily restarts (a new alpha has
+                // no history) but the displayed-frame memory survives, so the
+                // panel does not re-send an identical frame.
+                _loop.SetPolicy(policy);
+                return;
+            }
+
+            _writer = new HidPanelWriter(devicePath);
             _loop = new TelemetryLoop(_sources, _writer, policy, _settings.WriteOnlyOnChange, writesEnabled);
+            _appliedKey = key;
         }
 
         public void RefreshDevice()
@@ -123,6 +151,10 @@ namespace TriGlyph.App.Services
                 State.IsConnected = true;
                 ReadDescriptor();
             }
+
+            // A new match (or the loss of one) changes the writer and whether
+            // writes are enabled - recompute now rather than at the next Rescan.
+            EnsureLoopCurrent();
         }
 
         private DeviceMatch PinTo(string path)

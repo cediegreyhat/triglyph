@@ -14,9 +14,28 @@ namespace TriGlyph.App.Views
         private App _app;
         private bool _loading = true;
 
+        // A slider drag fires per event. The refresh interval applies live, but
+        // writing settings.json on every one of those events is needless disk
+        // churn - persist once the drag rests.
+        private readonly System.Windows.Threading.DispatcherTimer _saveDebounce;
+        private bool _saveDebounceArmed;
+
         public SettingsView()
         {
             InitializeComponent();
+            _saveDebounce = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(400)
+            };
+            _saveDebounce.Tick += (s, e) =>
+            {
+                _saveDebounce.Stop();
+                if (_saveDebounceArmed)
+                {
+                    _saveDebounceArmed = false;
+                    _app?.SaveSettings();
+                }
+            };
         }
 
         public void Initialize(TelemetryHost host, App app)
@@ -161,7 +180,8 @@ namespace TriGlyph.App.Views
             RefreshLabel.Text = e.NewValue.ToString("0.##", CultureInfo.InvariantCulture) + " s";
             _app.Settings.RefreshSeconds = e.NewValue;
             _host.Reconfigure();
-            _app.SaveSettings();
+            _saveDebounceArmed = true;
+            _saveDebounce.Start();
         }
 
         private void WriteOnChange_Changed(object sender, RoutedEventArgs e)

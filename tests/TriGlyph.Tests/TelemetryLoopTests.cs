@@ -195,6 +195,27 @@ namespace TriGlyph.Tests
         }
 
         [Fact]
+        public void SetPolicy_keeps_the_displayed_frame_but_restarts_smoothing()
+        {
+            // A smoothing change must not make the panel re-send what it already
+            // shows, and the new alpha starts from the next reading - but the
+            // dedup memory survives the swap.
+            var policy = new TemperaturePolicy(TemperatureUnit.Celsius, SmoothingMode.ExponentialMovingAverage, 0.5, TimeSpan.FromSeconds(10));
+            var writer = new RecordingWriter();
+            var loop = new TelemetryLoop(
+                new[] { (ITemperatureSource)new FakeSource("A", 40, 40, 40) }, writer, policy, writeOnlyOnChange: true);
+
+            loop.Tick(T0);
+            var second = loop.Tick(T0.AddSeconds(1));
+            Assert.False(second.Wrote);   // suppressed: unchanged
+
+            loop.SetPolicy(new TemperaturePolicy(TemperatureUnit.Celsius, SmoothingMode.ExponentialMovingAverage, 0.1, TimeSpan.FromSeconds(10)));
+            var third = loop.Tick(T0.AddSeconds(2));
+            Assert.False(third.Wrote);    // still suppressed - the swap did not forget the display
+            Assert.Equal(40, third.Celsius);
+        }
+
+        [Fact]
         public void Reset_forgets_displayed_state()
         {
             var writer = new RecordingWriter();
