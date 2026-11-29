@@ -38,6 +38,7 @@ namespace TriGlyph.App.Sources
             Caveat = null;
             celsius = 0;
             error = null;
+            s_registryError = null;
 
             var readings = new List<(string Id, string Label, double Value)>();
 
@@ -63,6 +64,11 @@ namespace TriGlyph.App.Sources
             if (readings.Count == 0)
             {
                 error = "AIDA64 is not publishing sensor values (enable External Applications, or start AIDA64)";
+                if (s_registryError != null)
+                {
+                    error += " [registry mirror: " + s_registryError + "]";
+                }
+
                 return false;
             }
 
@@ -154,9 +160,12 @@ namespace TriGlyph.App.Sources
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Registry mirror unavailable: a partial read is not a reading.
+                // Remember why - the fallback message otherwise misattributes the
+                // failure to AIDA64 not running.
+                s_registryError = ex.GetType().Name + ": " + ex.Message;
                 return new List<(string Id, string Label, double Value)>();
             }
 
@@ -173,9 +182,20 @@ namespace TriGlyph.App.Sources
         // the cache is dropped and the next call re-maps.
         private static IntPtr s_handle = IntPtr.Zero;
         private static IntPtr s_address = IntPtr.Zero;
+        private static int s_readsSinceMap;
+
+        /// <summary>Why the registry mirror failed, when it did - reported, not swallowed.</summary>
+        private static string s_registryError;
 
         private static string ReadSharedMemory()
         {
+            // Drop on cadence: AIDA64 may have recreated the section since we
+            // mapped it, and the cached view would serve the old contents.
+            if (s_address != IntPtr.Zero && SharedMemoryCadence.ShouldDrop(s_readsSinceMap))
+            {
+                InvalidateCache();
+            }
+
             // Lazy (re)map.
             if (s_address == IntPtr.Zero)
             {
@@ -192,9 +212,11 @@ namespace TriGlyph.App.Sources
                 }
                 s_handle = handle;
                 s_address = address;
+                s_readsSinceMap = 0;
             }
 
             IntPtr address2 = s_address;
+            s_readsSinceMap++;
             try
             {
                 MEMORY_BASIC_INFORMATION info;
@@ -219,7 +241,19 @@ namespace TriGlyph.App.Sources
                 }
 
                 byte[] buffer = new byte[size];
-                Marshal.Copy(address2, buffer, 0, (int)size);
+                try
+                {
+                    Marshal.Copy(address2, buffer, 0, (int)size);
+                }
+                catch (AccessViolationException)
+                {
+                    // The page was pulled between VirtualQuery and the copy. That
+                    // is a corrupted-state exception: catch(Exception) will NOT
+                    // see it, and an uncaught one kills the process. Drop the
+                    // mapping and let the caller report "not publishing".
+                    InvalidateCache();
+                    return null;
+                }
 
                 int terminator = Array.IndexOf(buffer, (byte)0);
                 if (terminator >= 0)
