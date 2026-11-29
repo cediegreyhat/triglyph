@@ -21,9 +21,7 @@ namespace TriGlyph.App.Sources
                 [TemperatureSourceNames.HwInfoSharedMemory] = new HwInfoSharedMemorySource(),
                 [TemperatureSourceNames.Aida64SharedMemory] = new Aida64SharedMemorySource(),
                 [TemperatureSourceNames.AcpiThermalZone] = new WmiTemperatureSource(
-                    TemperatureSourceNames.AcpiThermalZone, "root\\WMI", WmiFlavour.AcpiThermalZone),
-                [TemperatureSourceNames.WindowsTemperatureProbe] = new WmiTemperatureSource(
-                    TemperatureSourceNames.WindowsTemperatureProbe, "root\\CIMV2", WmiFlavour.WindowsTemperatureProbe),
+                                    TemperatureSourceNames.AcpiThermalZone, "root\\WMI", WmiFlavour.AcpiThermalZone),
                 [TemperatureSourceNames.Manual] = manual
             };
 

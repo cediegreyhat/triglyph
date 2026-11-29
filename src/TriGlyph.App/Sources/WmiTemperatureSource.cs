@@ -13,9 +13,7 @@ namespace TriGlyph.App.Sources
         HardwareMonitor,
 
         /// <summary>root\WMI MSAcpi_ThermalZoneTemperature. Often absent on desktops.</summary>
-        AcpiThermalZone,
-        /// <summary>root\CIMV2 Win32_TemperatureProbe. Present on some boards/OEM systems.</summary>
-        WindowsTemperatureProbe
+        AcpiThermalZone
     }
 
     /// <summary>
@@ -48,10 +46,8 @@ namespace TriGlyph.App.Sources
             try
             {
                 return _flavour == WmiFlavour.AcpiThermalZone
-                    ? TryReadAcpi(out celsius, out error)
-                    : _flavour == WmiFlavour.WindowsTemperatureProbe
-                        ? TryReadWindowsProbe(out celsius, out error)
-                        : TryReadHardwareMonitor(out celsius, out error);
+                                    ? TryReadAcpi(out celsius, out error)
+                                    : TryReadHardwareMonitor(out celsius, out error);
             }
             catch (ManagementException ex)
             {
@@ -163,80 +159,7 @@ namespace TriGlyph.App.Sources
             return true;
         }
 
-        private bool TryReadWindowsProbe(out double celsius, out string error)
-        {
-            celsius = 0;
-            error = null;
 
-            double best = double.MinValue;
-
-            try
-            {
-                using (var searcher = new ManagementObjectSearcher(
-                    "root\\CIMV2",
-                    "SELECT CurrentReading FROM Win32_TemperatureProbe"))
-                {
-                    using var results_probe = searcher.Get();
-                    foreach (ManagementBaseObject probe in results_probe)
-                    {
-                        using (probe)
-                        {
-                            object raw = probe["CurrentReading"];
-                            if (raw == null)
-                            {
-                                continue;
-                            }
-
-                            double value;
-                            try
-                            {
-                                value = Convert.ToDouble(raw, CultureInfo.InvariantCulture);
-                            }
-                            catch (FormatException)
-                            {
-                                continue;
-                            }
-                            catch (InvalidCastException)
-                            {
-                                continue;
-                            }
-
-                            // CurrentReading is tenths of a Kelvin per CIM - the same
-                            // unit family as the ACPI path. The old ">1000 means
-                            // tenths" heuristic rejected every genuine reading (3081.5
-                            // tenths-K = 35 C is under 1000 and far over a 150
-                            // Celsius ceiling), and let a Celsius-scaled 350 pass as
-                            // if it were 35 C. One conversion, applied always; the
-                            // 0-150 range check below now operates on real Celsius.
-                            double c = ThermalUnits.KelvinTenthsToCelsius(value);
-
-                            if (c >= TemperatureFrame.MinCelsius &&
-                                c <= TemperatureFrame.MaxCelsius && c > best)
-                            {
-                                best = c;
-                            }
-                        }
-                    }
-                }
-            }
-            catch (ManagementException ex)
-            {
-                celsius = 0;
-                error = "WMI unavailable: " + ex.Message;
-                return false;
-            }
-
-            if (best == double.MinValue)
-            {
-                error = "Win32_TemperatureProbe returned nothing usable " +
-                        "(common; many boards do not populate it)";
-                return false;
-            }
-
-            celsius = best;
-            Caveat = "Win32_TemperatureProbe usually measures the board, not the CPU core";
-            return true;
-        }
 
         private bool TryReadAcpi(out double celsius, out string error)
         {

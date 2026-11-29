@@ -14,7 +14,7 @@ namespace TriGlyph.Core
         public const string OpenHardwareMonitor = "OpenHardwareMonitor";
         public const string HwInfoSharedMemory = "HwInfoSharedMemory";
         public const string AcpiThermalZone = "AcpiThermalZone";
-        public const string WindowsTemperatureProbe = "WindowsTemperatureProbe";
+        
         public const string Aida64SharedMemory = "AIDA64";
         public const string Manual = "Manual";
 
@@ -24,7 +24,7 @@ namespace TriGlyph.Core
             OpenHardwareMonitor,
             HwInfoSharedMemory,
             AcpiThermalZone,
-            WindowsTemperatureProbe,
+            
             Aida64SharedMemory,
             Manual
         };
