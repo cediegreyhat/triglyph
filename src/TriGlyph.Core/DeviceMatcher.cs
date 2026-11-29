@@ -12,8 +12,11 @@ namespace TriGlyph.Core
         public int ProductId { get; set; }
         public int InterfaceNumber { get; set; }
         public int UsagePage { get; set; }
-        public int Usage { get; set; }
-        public int FeatureReportLength { get; set; }
+                public int Usage { get; set; }
+                public int InputReportLength { get; set; }
+                public int OutputReportLength { get; set; }
+                public int FeatureReportLength { get; set; }
+                public int LinkCollections { get; set; }
         public string Product { get; set; }
         public string Manufacturer { get; set; }
 

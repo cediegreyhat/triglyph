@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using TriGlyph.App.Diagnostics;
 using TriGlyph.App.Services;
 using TriGlyph.App.Sources;
 using TriGlyph.App.Theming;
@@ -112,6 +113,14 @@ namespace TriGlyph.App
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            if (DescriptorDump.Requested())
+            {
+                // One-shot diagnostic: dump what the HID world actually exposes,
+                // then leave. Ordinary runs never touch this path.
+                Shutdown(DescriptorDumpRunner.Run());
+                return;
+            }
 
             try
             {

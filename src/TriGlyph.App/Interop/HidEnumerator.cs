@@ -130,7 +130,10 @@ namespace TriGlyph.App.Interop
                         {
                             candidate.UsagePage = caps.UsagePage;
                             candidate.Usage = caps.Usage;
+                            candidate.InputReportLength = caps.InputReportByteLength;
+                            candidate.OutputReportLength = caps.OutputReportByteLength;
                             candidate.FeatureReportLength = caps.FeatureReportByteLength;
+                            candidate.LinkCollections = caps.NumberLinkCollectionNodes;
                         }
                     }
                     finally
