@@ -12,10 +12,13 @@ namespace TriGlyph.App.Views
     {
         private TelemetryHost _host;
         private App _app;
+        private bool _attached;
 
         public AdvancedView()
         {
             InitializeComponent();
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
         }
 
         public void Initialize(TelemetryHost host, App app)
@@ -30,21 +33,38 @@ namespace TriGlyph.App.Views
             // refuses: the first Send always failed and the user had to discover
             // the Fill button. Seed the legal frame instead.
             PayloadBox.Text = ReadReportIdOrDefaultText();
-
-            host.State.PropertyChanged += OnStatePropertyChanged;
-            Loaded += OnLoaded;
         }
 
-        private void OnLoaded(object sender, RoutedEventArgs e) => Refresh();
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            Attach();
+            Refresh();
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e) => Detach();
 
         private void OnStatePropertyChanged(object sender, PropertyChangedEventArgs e) => Refresh();
 
+        private void Attach()
+        {
+            if (_attached || _host == null)
+            {
+                return;
+            }
+
+            _host.State.PropertyChanged += OnStatePropertyChanged;
+            _attached = true;
+        }
+
         private void Detach()
         {
-            if (_host != null)
+            if (!_attached || _host == null)
             {
-                _host.State.PropertyChanged -= OnStatePropertyChanged;
+                return;
             }
+
+            _host.State.PropertyChanged -= OnStatePropertyChanged;
+            _attached = false;
         }
 
         private void Refresh()

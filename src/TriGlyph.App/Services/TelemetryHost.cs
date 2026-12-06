@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Windows.Threading;
 using TriGlyph.App.Interop;
 using TriGlyph.App.Sources;
@@ -16,7 +18,9 @@ namespace TriGlyph.App.Services
     {
         private AppSettings _settings;
         private readonly ManualTemperatureSource _manual = new ManualTemperatureSource();
-        private readonly DispatcherTimer _timer = new DispatcherTimer(DispatcherPriority.Background);
+        private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
+        private readonly System.Threading.Timer _tickTimer;
+        private int _tickInFlight;
 
         private TelemetryLoop _loop;
         private HidPanelWriter _writer;
@@ -32,11 +36,10 @@ namespace TriGlyph.App.Services
         /// </summary>
         public DiagnosticsLog Ring { get; } = new DiagnosticsLog();
 
-        // Per-source health, keyed by name. Sources that are never reached in a
-        // tick keep their last known state, which is exactly what the health
-        // panel is for: failover becomes visible instead of inferred.
-        private readonly Dictionary<string, SourceHealth> _health =
-            new Dictionary<string, SourceHealth>(StringComparer.OrdinalIgnoreCase);
+        // Per-source health, keyed by name and pruned to the configured sources
+        // whenever the loop identity changes, so a removed source cannot keep
+        // showing a stale health row.
+        private readonly SourceHealthTracker _health = new SourceHealthTracker();
 
         public DeviceMatch Match { get; private set; }
         public List<HidDeviceCandidate> Candidates { get; private set; } = new List<HidDeviceCandidate>();
@@ -48,7 +51,8 @@ namespace TriGlyph.App.Services
         public TelemetryHost(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
-            _timer.Tick += OnTick;
+            _tickTimer = new System.Threading.Timer(
+                TickCallback, null, Timeout.Infinite, Timeout.Infinite);
         }
 
         public void Start()
@@ -56,17 +60,16 @@ namespace TriGlyph.App.Services
             RefreshDevice();
             EnsureLoopCurrent();
 
-            _timer.Interval = TimeSpan.FromSeconds(_settings.RefreshSeconds);
-            _timer.Start();
-            OnTick(null, EventArgs.Empty);
+            StartTimer(TimeSpan.Zero, TimeSpan.FromSeconds(_settings.RefreshSeconds));
         }
 
-        public void Stop() => _timer.Stop();
+        public void Stop() => _tickTimer.Change(Timeout.Infinite, Timeout.Infinite);
 
         /// <summary>Call after settings change: new interval, sources or device.</summary>
         public void Reconfigure()
         {
-            _timer.Interval = TimeSpan.FromSeconds(_settings.RefreshSeconds);
+            StartTimer(TimeSpan.FromSeconds(_settings.RefreshSeconds),
+                       TimeSpan.FromSeconds(_settings.RefreshSeconds));
             EnsureLoopCurrent();
         }
 
@@ -78,7 +81,8 @@ namespace TriGlyph.App.Services
         public void UpdateSettings(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
-            _timer.Interval = TimeSpan.FromSeconds(_settings.RefreshSeconds);
+            StartTimer(TimeSpan.FromSeconds(_settings.RefreshSeconds),
+                       TimeSpan.FromSeconds(_settings.RefreshSeconds));
             RefreshDevice();
             EnsureLoopCurrent();
         }
@@ -116,6 +120,11 @@ namespace TriGlyph.App.Services
             _writer = new HidPanelWriter(devicePath);
             _loop = new TelemetryLoop(_sources, _writer, policy, _settings.WriteOnlyOnChange, writesEnabled);
             _appliedKey = key;
+
+            // A source that is no longer configured must not keep a stale row in
+            // the health panel across loop rebuilds.
+            _health.Prune(_sources.Select(s => s.Name));
+            RefreshSourceHealthView();
         }
 
         public void RefreshDevice()
@@ -339,19 +348,13 @@ namespace TriGlyph.App.Services
         {
             foreach (SourceAttempt attempt in result.Attempts)
             {
-                if (!_health.TryGetValue(attempt.Name, out SourceHealth health))
-                {
-                    health = new SourceHealth(attempt.Name);
-                    _health[attempt.Name] = health;
-                }
-
                 if (attempt.Succeeded)
                 {
-                    health.MarkLive(now, result.Caveat);
+                    _health.MarkLive(attempt.Name, now, result.Caveat);
                 }
                 else
                 {
-                    health.MarkFailed(attempt.Detail);
+                    _health.MarkFailed(attempt.Name, attempt.Detail);
                 }
             }
 
@@ -361,9 +364,9 @@ namespace TriGlyph.App.Services
         private void RefreshSourceHealthView()
         {
             State.SourceHealth.Clear();
-            foreach (SourceHealth health in _health.Values)
+            foreach (string line in _health.DescribeAll())
             {
-                State.SourceHealth.Add(health.Describe());
+                State.SourceHealth.Add(line);
             }
         }
 
@@ -376,15 +379,45 @@ namespace TriGlyph.App.Services
             }
         }
 
-        private void OnTick(object sender, EventArgs e)
+        /// <summary>
+        /// Start the timer on the given due time / period. The tick itself runs on
+        /// a thread-pool thread; only the UI-facing state mutation is marshalled
+        /// back to the dispatcher, so a slow HID write cannot freeze the window.
+        /// </summary>
+        private void StartTimer(TimeSpan dueTime, TimeSpan period)
         {
-            if (_loop == null)
+            _tickTimer.Change(dueTime, period);
+        }
+
+        private void TickCallback(object state)
+        {
+            // A tick must not overlap itself: a slow source would otherwise stack
+            // up extra reads. Skip the tick; the next interval catches up.
+            if (Interlocked.Exchange(ref _tickInFlight, 1) != 0)
             {
                 return;
             }
 
+            try
+            {
+                TelemetryLoop loop = _loop;
+                if (loop == null)
+                {
+                    return;
+                }
+
+                TelemetryTickResult result = loop.Tick(DateTimeOffset.Now);
+                _dispatcher.InvokeAsync(() => ApplyTick(result));
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _tickInFlight, 0);
+            }
+        }
+
+        private void ApplyTick(TelemetryTickResult result)
+        {
             DateTimeOffset now = DateTimeOffset.Now;
-            TelemetryTickResult result = _loop.Tick(now);
 
             // Convert in the host, not in the views: State.Display is already in
             // the display unit, Celsius stays raw for colour/threshold logic.

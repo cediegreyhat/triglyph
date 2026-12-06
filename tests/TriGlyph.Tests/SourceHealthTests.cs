@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TriGlyph.Core;
 using Xunit;
 
@@ -66,6 +67,30 @@ namespace TriGlyph.Tests
             Assert.False(h.IsLive);
             Assert.Null(h.LastSuccessAt);
             Assert.Contains("Manual", h.Describe());
+        }
+
+        [Fact]
+        public void The_tracker_keeps_one_row_per_source()
+        {
+            var tracker = new SourceHealthTracker();
+
+            tracker.MarkLive("ACPI", T0, null);
+            tracker.MarkFailed("ACPI", "section vanished");
+            tracker.MarkLive("Manual", T0, null);
+
+            Assert.Equal(2, tracker.Snapshot().Count);
+        }
+
+        [Fact]
+        public void A_source_removed_from_the_priority_list_is_pruned()
+        {
+            var tracker = new SourceHealthTracker();
+            tracker.MarkLive("ACPI", T0, null);
+            tracker.MarkLive("Manual", T0, null);
+
+            tracker.Prune(new[] { "Manual" });
+
+            Assert.Equal(new[] { "Manual" }, tracker.Snapshot().Select(s => s.Name).ToList());
         }
     }
 }

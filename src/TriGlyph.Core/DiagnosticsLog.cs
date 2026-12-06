@@ -118,9 +118,12 @@ namespace TriGlyph.Core
                 }
             }
 
+            // Snapshot under the lock once, then render from the copy: the
+            // header count and the rows below it must describe the same ring.
+            IReadOnlyList<LogEntry> recent = Recent(int.MaxValue);
             sb.Append("\n-- recent events (newest first, ")
-              .Append(_entries.Count).Append(" recorded) --\n");
-            foreach (LogEntry entry in Recent(int.MaxValue))
+              .Append(recent.Count).Append(" recorded) --\n");
+            foreach (LogEntry entry in recent)
             {
                 sb.Append(entry.ToString()).Append('\n');
             }

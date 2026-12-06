@@ -14,6 +14,7 @@ namespace TriGlyph.App.Views
         private TelemetryHost _host;
         private App _app;
         private bool _loading = true;
+        private bool _attached;
 
         // A slider drag fires per event. The refresh interval applies live, but
         // writing settings.json on every one of those events is needless disk
@@ -24,6 +25,8 @@ namespace TriGlyph.App.Views
         public SettingsView()
         {
             InitializeComponent();
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
             _saveDebounce = new System.Windows.Threading.DispatcherTimer
             {
                 Interval = TimeSpan.FromMilliseconds(400)
@@ -79,12 +82,13 @@ namespace TriGlyph.App.Views
 
             _loading = false;
 
-            _host.Ticked += OnTicked;
-            _host.State.PropertyChanged += OnStatePropertyChanged;
-
             RebuildSourceList();
             UpdatePinnedText();
         }
+
+        private void OnLoaded(object sender, RoutedEventArgs e) => Attach();
+
+        private void OnUnloaded(object sender, RoutedEventArgs e) => Detach();
 
         private void RebuildSourceList()
         {
@@ -328,14 +332,29 @@ namespace TriGlyph.App.Views
             SettingsStatus.Text = "reloaded";
         }
 
+        private void Attach()
+        {
+            if (_attached || _host == null)
+            {
+                return;
+            }
+
+            _host.Ticked += OnTicked;
+            _host.State.PropertyChanged += OnStatePropertyChanged;
+            _attached = true;
+        }
+
         private void Detach()
         {
             _saveDebounce?.Stop();
-            if (_host != null)
+            if (!_attached || _host == null)
             {
-                _host.Ticked -= OnTicked;
-                _host.State.PropertyChanged -= OnStatePropertyChanged;
+                return;
             }
+
+            _host.Ticked -= OnTicked;
+            _host.State.PropertyChanged -= OnStatePropertyChanged;
+            _attached = false;
         }
 
         private void OnTicked(TelemetryTickResult result)

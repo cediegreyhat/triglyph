@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TriGlyph.Core;
 using Xunit;
 
@@ -117,6 +118,36 @@ namespace TriGlyph.Tests
 
             Assert.Contains("tick", entry.ToString());
             Assert.Contains("45C written", entry.ToString());
+        }
+
+        [Fact]
+        public void The_bundle_reports_the_same_ring_it_renders()
+        {
+            var log = new DiagnosticsLog(5);
+            for (int i = 0; i < 8; i++)
+            {
+                log.Add(T0.AddSeconds(i), "tick", "e" + i);
+            }
+
+            string bundle = log.RenderBundle("0.2.0", "none", null);
+
+            Assert.Contains("5 recorded", bundle);
+            Assert.Contains("e7", bundle);
+            Assert.DoesNotContain("e2\n", bundle);
+        }
+
+        [Fact]
+        public void Concurrent_adds_never_corrupt_the_ring()
+        {
+            var log = new DiagnosticsLog(50);
+
+            Parallel.For(0, 200, i =>
+            {
+                log.Add(T0.AddMilliseconds(i), "tick", "e" + i);
+            });
+
+            Assert.Equal(50, log.Count);
+            Assert.Equal(50, log.Recent(int.MaxValue).Count);
         }
     }
 }

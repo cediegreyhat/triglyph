@@ -23,6 +23,11 @@ jobs:
       - name: Test
         run: dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj -c Release
 
+      - name: Format check
+        run: |
+          dotnet format src/TriGlyph.Core/TriGlyph.Core.csproj --verify-no-changes
+          dotnet format src/TriGlyph.App/TriGlyph.App.csproj --verify-no-changes
+
       - name: Vulnerable dependency report (informational)
         continue-on-error: true
         run: dotnet list src/TriGlyph.Core/TriGlyph.Core.csproj package --vulnerable --include-transitive
