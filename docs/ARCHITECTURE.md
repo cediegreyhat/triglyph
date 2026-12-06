@@ -28,6 +28,11 @@ is the goal: no scheduling, failover, encoding or policy logic lives there.
 | `ThemeDefinition` / `ThemeCatalog` | Theme presets, JSON loading, discovery, repair |
 | `ReportConsolePolicy` | Which raw writes are permitted |
 | `TelemetryLoop` | One tick: source failover -> smooth -> encode -> write |
+| `DiagnosticsLog` | Bounded event ring; the diagnostics bundle is rendered from this |
+| `SourceHealth` / `SourceHealthTracker` | Per-source live/failed state and its last success time |
+| `LoopSettingsKey` | Identity of a telemetry-loop configuration; prevents needless rebuilds |
+| `SharedMemoryCadence` | When a cached shared-memory view must be dropped and re-mapped |
+| `DescriptorDump` | One-shot descriptor/capability dump for hardware-quirk triage |
 
 `TelemetryLoop` is the keystone. It depends only on two interfaces:
 
@@ -53,9 +58,10 @@ tested on Linux with fakes. The App supplies a WMI-backed source and a
 |-------|----------|
 | `Interop/` | `HidNative` (P/Invoke), `HidEnumerator` (SetupAPI walk), `HidFeatureChannel` (open/read/write/descriptor), `HidPanelWriter` (`IPanelWriter` adapter) |
 | `Sources/` | `WmiTemperatureSource`, `HwInfoSharedMemorySource`, `Aida64SharedMemorySource`, `ManualTemperatureSource`, `SourceFactory` |
-| `Services/` | `TelemetryHost` (timer + device choice), `TrayIcon`, `AutostartService` |
+| `Services/` | `TelemetryHost` (thread-pool timer + device choice; marshals UI state back to the dispatcher), `TrayIcon`, `AutostartService` |
 | `ViewModels/` | `AppState` - observable state the views bind to |
-| `Views/` | `DashboardView`, `AdvancedView`, `SettingsView` |
+| `Views/` | `DashboardView`, `AdvancedView`, `SettingsView`, `LogView` |
+| `Diagnostics/` | `DescriptorDumpRunner` - env-gated capability dump entry point |
 | `Theming/` | `ThemeApplier` pushes a theme into `DynamicResource` brushes at runtime |
 
 ### Deliberate choices

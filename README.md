@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/cediegreyhat/triglyph/releases/tag/v0.2.1">
-    <img src="https://img.shields.io/badge/release-v0.2.0-22d3ee?style=for-the-badge&logo=github" alt="Release v0.2.0">
+    <img src="https://img.shields.io/badge/release-v0.2.1-22d3ee?style=for-the-badge&logo=github" alt="Release v0.2.1">
   </a>
   <a href="https://github.com/cediegreyhat/triglyph/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge" alt="MIT License">
@@ -44,6 +44,8 @@
 - 🖥️ **Tray icon drawn at runtime** and coloured by temperature; run-at-login via `HKCU\...\Run`.
 
 ## 📥 Download
+
+**Current release:** `v0.2.1` — telemetry ticks run off the UI dispatcher, the diagnostics bundle is race-safe, and the source-health panel no longer keeps stale rows.
 
 Grab the latest build from the **[Releases page](https://github.com/cediegreyhat/triglyph/releases/latest)**. The release publishes `SHA256SUMS`; verify with `sha256sum -c SHA256SUMS` before running.
 

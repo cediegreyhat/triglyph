@@ -24,6 +24,8 @@ boring: one pure core, one WPF shell, one xunit suite.
 
 ```bash
 dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj -c Release
+dotnet format src/TriGlyph.Core/TriGlyph.Core.csproj --verify-no-changes
+dotnet format src/TriGlyph.App/TriGlyph.App.csproj --verify-no-changes
 ./build.sh          # tests + self-contained win-x64 publish + PE subsystem patch
 ```
 
