@@ -71,64 +71,64 @@ namespace TriGlyph.Core
         }
 
         public static ThemeDefinition FromJson(string json)
-                {
-                    if (string.IsNullOrWhiteSpace(json))
+        {
+            if (string.IsNullOrWhiteSpace(json))
             {
                 // No theme text at all: the glass preset, not a half-default shell.
                 var fallback = new ThemeDefinition();
                 fallback.Normalize();
                 return fallback;
             }
-                    ThemeDefinition theme = null;
-                    try
-                    {
-                        theme = JsonSerializer.Deserialize<ThemeDefinition>(json, Options);
-                    }
-                    catch (JsonException)
-                    {
-                        theme = null;
-                    }
+            ThemeDefinition theme = null;
+            try
+            {
+                theme = JsonSerializer.Deserialize<ThemeDefinition>(json, Options);
+            }
+            catch (JsonException)
+            {
+                theme = null;
+            }
 
-                    if (theme == null)
-                    {
-                        theme = new ThemeDefinition();
-                    }
+            if (theme == null)
+            {
+                theme = new ThemeDefinition();
+            }
 
-                    theme.Normalize();
-                    return theme;
-                }
+            theme.Normalize();
+            return theme;
+        }
 
-                /// <summary>
-                /// Strict form for loading untrusted files: false when the JSON is
-                /// unparseable, or when it declares no name at all. A theme that declares
-                /// no name must not adopt "glass" by normalization and overwrite the
-                /// built-in preset with a half-repaired default.
-                /// </summary>
-                public static bool TryFromJson(string json, out ThemeDefinition theme)
-                {
-                    theme = null;
-                    if (string.IsNullOrWhiteSpace(json)) return false;
+        /// <summary>
+        /// Strict form for loading untrusted files: false when the JSON is
+        /// unparseable, or when it declares no name at all. A theme that declares
+        /// no name must not adopt "glass" by normalization and overwrite the
+        /// built-in preset with a half-repaired default.
+        /// </summary>
+        public static bool TryFromJson(string json, out ThemeDefinition theme)
+        {
+            theme = null;
+            if (string.IsNullOrWhiteSpace(json)) return false;
 
-                    ThemeDefinition parsed;
-                    try
-                    {
-                        parsed = JsonSerializer.Deserialize<ThemeDefinition>(json, Options);
-                    }
-                    catch (JsonException)
-                    {
-                        return false;
-                    }
+            ThemeDefinition parsed;
+            try
+            {
+                parsed = JsonSerializer.Deserialize<ThemeDefinition>(json, Options);
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
 
-                    if (parsed == null) return false;
+            if (parsed == null) return false;
 
-                    string declaredName = (parsed.Name ?? "").Trim();
-                    if (declaredName.Length == 0) return false;
+            string declaredName = (parsed.Name ?? "").Trim();
+            if (declaredName.Length == 0) return false;
 
-                    parsed.Normalize();
-                    parsed.Name = declaredName;   // keep the name the file actually declared
-                    theme = parsed;
-                    return true;
-                }
+            parsed.Normalize();
+            parsed.Name = declaredName;   // keep the name the file actually declared
+            theme = parsed;
+            return true;
+        }
 
         public string ToJson() => JsonSerializer.Serialize(this, new JsonSerializerOptions
         {
@@ -197,28 +197,28 @@ namespace TriGlyph.Core
             }
 
             foreach (string file in files)
-                        {
-                            string text;
-                            try
-                            {
-                                text = File.ReadAllText(file);
-                            }
-                            catch (IOException)
-                            {
-                                continue;
-                            }
-                            catch (UnauthorizedAccessException)
-                            {
-                                continue;
-                            }
+            {
+                string text;
+                try
+                {
+                    text = File.ReadAllText(file);
+                }
+                catch (IOException)
+                {
+                    continue;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    continue;
+                }
 
-                            // Strict load: a malformed or nameless file leaves the built-in
-                            // intact instead of silently replacing it with a repair default.
-                            if (ThemeDefinition.TryFromJson(text, out ThemeDefinition theme))
-                            {
-                                catalog[theme.Name] = theme;
-                            }
-                        }
+                // Strict load: a malformed or nameless file leaves the built-in
+                // intact instead of silently replacing it with a repair default.
+                if (ThemeDefinition.TryFromJson(text, out ThemeDefinition theme))
+                {
+                    catalog[theme.Name] = theme;
+                }
+            }
 
             return catalog;
         }

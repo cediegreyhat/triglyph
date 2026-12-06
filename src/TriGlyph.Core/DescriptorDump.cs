@@ -62,66 +62,66 @@ namespace TriGlyph.Core
         }
 
         /// <summary>
-                /// The capabilities surface, which is what user mode can actually see:
-                /// the HidP_GetCaps values plus raw descriptor bytes if a caller has them.
-                /// (Windows exposes no user-mode route to the raw report descriptor -
-                /// IOCTL_HID_GET_REPORT_DESCRIPTOR is kernel/minidriver only - so the
-                /// prepared caps are the honest substitute.)
-                /// </summary>
-                public static string FormatSummary(
-                    string devicePath,
-                    string product,
-                    int vendorId,
-                    int productId,
-                    int usagePage,
-                    int usage,
-                    int inputReportLength,
-                    int outputReportLength,
-                    int featureReportLength,
-                    int linkCollections,
-                    byte[] reportDescriptor)
+        /// The capabilities surface, which is what user mode can actually see:
+        /// the HidP_GetCaps values plus raw descriptor bytes if a caller has them.
+        /// (Windows exposes no user-mode route to the raw report descriptor -
+        /// IOCTL_HID_GET_REPORT_DESCRIPTOR is kernel/minidriver only - so the
+        /// prepared caps are the honest substitute.)
+        /// </summary>
+        public static string FormatSummary(
+            string devicePath,
+            string product,
+            int vendorId,
+            int productId,
+            int usagePage,
+            int usage,
+            int inputReportLength,
+            int outputReportLength,
+            int featureReportLength,
+            int linkCollections,
+            byte[] reportDescriptor)
+        {
+            var sb = new StringBuilder();
+            sb.Append("device: ").Append(devicePath ?? "(unknown path)").Append('\n');
+            sb.Append("product: ").Append(product ?? "(unknown)")
+              .Append("  vid: ").Append(vendorId.ToString("x4", CultureInfo.InvariantCulture))
+              .Append("  pid: ").Append(productId.ToString("x4", CultureInfo.InvariantCulture))
+              .Append('\n');
+
+            sb.Append("usage page: 0x").Append(usagePage.ToString("x4", CultureInfo.InvariantCulture))
+              .Append("  usage: 0x").Append(usage.ToString("x4", CultureInfo.InvariantCulture))
+              .Append('\n');
+
+            sb.Append("report lengths: input ").Append(inputReportLength)
+              .Append("  output ").Append(outputReportLength)
+              .Append("  feature ").Append(featureReportLength)
+              .Append("  bytes; link collections: ").Append(linkCollections)
+              .Append('\n');
+
+            if (reportDescriptor != null && reportDescriptor.Length > 0)
+            {
+                sb.Append("report descriptor: ").Append(reportDescriptor.Length)
+                  .Append(" bytes\n");
+                sb.Append(Hex(reportDescriptor)).Append('\n');
+
+                if (HidReportDescriptor.TryParse(reportDescriptor, out HidReportDescriptor parsed, out string error))
                 {
-                    var sb = new StringBuilder();
-                    sb.Append("device: ").Append(devicePath ?? "(unknown path)").Append('\n');
-                    sb.Append("product: ").Append(product ?? "(unknown)")
-                      .Append("  vid: ").Append(vendorId.ToString("x4", CultureInfo.InvariantCulture))
-                      .Append("  pid: ").Append(productId.ToString("x4", CultureInfo.InvariantCulture))
-                      .Append('\n');
-
-                    sb.Append("usage page: 0x").Append(usagePage.ToString("x4", CultureInfo.InvariantCulture))
-                      .Append("  usage: 0x").Append(usage.ToString("x4", CultureInfo.InvariantCulture))
-                      .Append('\n');
-
-                    sb.Append("report lengths: input ").Append(inputReportLength)
-                      .Append("  output ").Append(outputReportLength)
-                      .Append("  feature ").Append(featureReportLength)
-                      .Append("  bytes; link collections: ").Append(linkCollections)
-                      .Append('\n');
-
-                    if (reportDescriptor != null && reportDescriptor.Length > 0)
-                    {
-                        sb.Append("report descriptor: ").Append(reportDescriptor.Length)
-                          .Append(" bytes\n");
-                        sb.Append(Hex(reportDescriptor)).Append('\n');
-
-                        if (HidReportDescriptor.TryParse(reportDescriptor, out HidReportDescriptor parsed, out string error))
-                        {
-                            sb.Append("decoded:\n").Append(parsed.Describe()).Append('\n');
-                        }
-                        else
-                        {
-                            sb.Append("decoded: PARSE FAILED - ").Append(error).Append('\n');
-                        }
-                    }
-
-                    return sb.ToString();
+                    sb.Append("decoded:\n").Append(parsed.Describe()).Append('\n');
                 }
+                else
+                {
+                    sb.Append("decoded: PARSE FAILED - ").Append(error).Append('\n');
+                }
+            }
 
-                /// <summary>
-                /// Full text for raw descriptor bytes: the hex and the parser's decoded
-                /// summary. A descriptor the parser cannot read is reported as such
-                /// rather than silently skipped - a broken descriptor is usually the quirk.
-                /// </summary>
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Full text for raw descriptor bytes: the hex and the parser's decoded
+        /// summary. A descriptor the parser cannot read is reported as such
+        /// rather than silently skipped - a broken descriptor is usually the quirk.
+        /// </summary>
         public static string Format(
             string devicePath,
             string product,

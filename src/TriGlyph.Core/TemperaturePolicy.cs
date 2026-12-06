@@ -18,25 +18,25 @@ namespace TriGlyph.Core
     }
 
     public static class TemperatureUnits
-        {
-            public static double CelsiusToFahrenheit(double celsius) => celsius * 9.0 / 5.0 + 32.0;
+    {
+        public static double CelsiusToFahrenheit(double celsius) => celsius * 9.0 / 5.0 + 32.0;
 
-            public static double FahrenheitToCelsius(double fahrenheit) => (fahrenheit - 32.0) * 5.0 / 9.0;
+        public static double FahrenheitToCelsius(double fahrenheit) => (fahrenheit - 32.0) * 5.0 / 9.0;
 
-            /// <summary>The value as it should appear on screen in the given unit.</summary>
-            public static double ToDisplay(double celsius, TemperatureUnit unit) =>
-                unit == TemperatureUnit.Celsius ? celsius : CelsiusToFahrenheit(celsius);
+        /// <summary>The value as it should appear on screen in the given unit.</summary>
+        public static double ToDisplay(double celsius, TemperatureUnit unit) =>
+            unit == TemperatureUnit.Celsius ? celsius : CelsiusToFahrenheit(celsius);
 
-            /// <summary>
-            /// The whole-degree string the UI binds, already in display units. A
-            /// missing reading renders as "--" rather than a fabricated number.
-            /// </summary>
-            public static string Number(double? celsius, TemperatureUnit unit) =>
-                celsius.HasValue
-                    ? ToDisplay(celsius.Value, unit).ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-                    : "--";
+        /// <summary>
+        /// The whole-degree string the UI binds, already in display units. A
+        /// missing reading renders as "--" rather than a fabricated number.
+        /// </summary>
+        public static string Number(double? celsius, TemperatureUnit unit) =>
+            celsius.HasValue
+                ? ToDisplay(celsius.Value, unit).ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                : "--";
 
-            public static string Suffix(TemperatureUnit unit) => unit == TemperatureUnit.Celsius ? "C" : "F";
+        public static string Suffix(TemperatureUnit unit) => unit == TemperatureUnit.Celsius ? "C" : "F";
 
         /// <summary>
         /// Parse a hand-typed Celsius value with an explanation when it is refused.

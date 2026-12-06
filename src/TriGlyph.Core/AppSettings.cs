@@ -14,7 +14,7 @@ namespace TriGlyph.Core
         public const string OpenHardwareMonitor = "OpenHardwareMonitor";
         public const string HwInfoSharedMemory = "HwInfoSharedMemory";
         public const string AcpiThermalZone = "AcpiThermalZone";
-        
+
         public const string Aida64SharedMemory = "AIDA64";
         public const string Manual = "Manual";
 
@@ -24,7 +24,7 @@ namespace TriGlyph.Core
             OpenHardwareMonitor,
             HwInfoSharedMemory,
             AcpiThermalZone,
-            
+
             Aida64SharedMemory,
             Manual
         };
@@ -38,13 +38,13 @@ namespace TriGlyph.Core
     {
         public const double MinRefreshSeconds = 0.25;
         public const double MaxRefreshSeconds = 10.0;
-                // A window nobody could use. Wider than any monitor and shorter than any
-                // usable layout means the file is stale (a monitor was unplugged, the file
-                // was hand-edited) - treat it as unset instead of restoring nonsense.
-                public const double MinWindowWidth = 400;
-                public const double MaxWindowWidth = 16384;
-                public const double MinWindowHeight = 300;
-                public const double MaxWindowHeight = 16384;
+        // A window nobody could use. Wider than any monitor and shorter than any
+        // usable layout means the file is stale (a monitor was unplugged, the file
+        // was hand-edited) - treat it as unset instead of restoring nonsense.
+        public const double MinWindowWidth = 400;
+        public const double MaxWindowWidth = 16384;
+        public const double MinWindowHeight = 300;
+        public const double MaxWindowHeight = 16384;
 
         public int SchemaVersion { get; set; } = 1;
         public string Theme { get; set; } = "glass";
@@ -87,12 +87,12 @@ namespace TriGlyph.Core
         /// </summary>
         public bool WriteOnlyOnChange { get; set; }
 
-                /// <summary>Persisted window size; 0 means "never saved, use the default".</summary>
-                public double WindowWidth { get; set; }
-                public double WindowHeight { get; set; }
-                public bool WindowMaximized { get; set; }
+        /// <summary>Persisted window size; 0 means "never saved, use the default".</summary>
+        public double WindowWidth { get; set; }
+        public double WindowHeight { get; set; }
+        public bool WindowMaximized { get; set; }
 
-                public List<string> SourcePriority { get; set; } = DefaultSourcePriority();
+        public List<string> SourcePriority { get; set; } = DefaultSourcePriority();
 
         public static List<string> DefaultSourcePriority() => new List<string>(TemperatureSourceNames.All);
 
@@ -142,31 +142,31 @@ namespace TriGlyph.Core
 
             PinnedDevicePath = PinnedDevicePath ?? "";
 
-                        // Window geometry: a bogus value means "unset", because WPF throws on a
-                        // NaN size and an off-screen restore leaves the user clicking nothing.
-                        WindowWidth = PlausibleWindowWidth(WindowWidth);
-                        WindowHeight = PlausibleWindowHeight(WindowHeight);
-                    }
+            // Window geometry: a bogus value means "unset", because WPF throws on a
+            // NaN size and an off-screen restore leaves the user clicking nothing.
+            WindowWidth = PlausibleWindowWidth(WindowWidth);
+            WindowHeight = PlausibleWindowHeight(WindowHeight);
+        }
 
-                    private static double PlausibleWindowWidth(double value)
-                    {
-                        if (double.IsNaN(value) || value < MinWindowWidth || value > MaxWindowWidth)
-                        {
-                            return 0;
-                        }
+        private static double PlausibleWindowWidth(double value)
+        {
+            if (double.IsNaN(value) || value < MinWindowWidth || value > MaxWindowWidth)
+            {
+                return 0;
+            }
 
-                        return value;
-                    }
+            return value;
+        }
 
-                    private static double PlausibleWindowHeight(double value)
-                    {
-                        if (double.IsNaN(value) || value < MinWindowHeight || value > MaxWindowHeight)
-                        {
-                            return 0;
-                        }
+        private static double PlausibleWindowHeight(double value)
+        {
+            if (double.IsNaN(value) || value < MinWindowHeight || value > MaxWindowHeight)
+            {
+                return 0;
+            }
 
-                        return value;
-                    }
+            return value;
+        }
 
         private static double Clamp(double value, double min, double max)
         {
