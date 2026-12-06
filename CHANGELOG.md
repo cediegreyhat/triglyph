@@ -2,6 +2,17 @@
 
 All notable changes to TriGlyph. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.1] - 2026-12-06
+
+### Changed
+- Telemetry ticks run off the UI dispatcher; only the final state mutation is marshalled back, so a contended HID write can no longer freeze the window.
+
+### Fixed
+- `DiagnosticsLog.RenderBundle` no longer reads the ring count outside the lock, so the header and the rows it prints always describe the same ring.
+- `AdvancedView` and `SettingsView` now attach/detach their host subscriptions consistently on `Loaded`/`Unloaded`.
+- Per-source health is pruned when the loop identity changes, so a removed source cannot keep showing a stale row.
+- Formatting drift in `ThemeCatalog.LoadFrom` cleaned up; CI now verifies `dotnet format` for both projects.
+
 ## [0.2.0] - 2026-11-30
 
 "Honest Daily Driver" - the release that closes the gap between what TriGlyph

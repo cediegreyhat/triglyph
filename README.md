@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cediegreyhat/triglyph/releases/tag/v0.2.0">
+  <a href="https://github.com/cediegreyhat/triglyph/releases/tag/v0.2.1">
     <img src="https://img.shields.io/badge/release-v0.2.0-22d3ee?style=for-the-badge&logo=github" alt="Release v0.2.0">
   </a>
   <a href="https://github.com/cediegreyhat/triglyph/blob/main/LICENSE">
@@ -14,7 +14,7 @@
   </a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4?style=for-the-badge&logo=windows" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/.NET-10.0-512bd4?style=for-the-badge&logo=dotnet" alt=".NET 10">
-  <img src="https://img.shields.io/badge/tests-211%20passing-brightgreen?style=for-the-badge&logo=xunit" alt="211 tests passing">
+  <img src="https://img.shields.io/badge/tests-215%20passing-brightgreen?style=for-the-badge&logo=xunit" alt="215 tests passing">
   <img src="https://img.shields.io/badge/driver-none%20required-10b981?style=for-the-badge" alt="No driver required">
 </p>
 
@@ -127,7 +127,7 @@ Runs the tests, publishes `win-x64` self-contained single-file, and patches the 
 dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj
 ```
 
-**211 tests**, all runnable on Linux. Every piece with real behaviour lives in `TriGlyph.Core` behind interfaces, so the interesting logic is testable without Windows — including the whole read → smooth → encode → write pipeline, with failover, range rejection, staleness and duplicate suppression.
+**215 tests**, all runnable on Linux. Every piece with real behaviour lives in `TriGlyph.Core` behind interfaces, so the interesting logic is testable without Windows — including the whole read → smooth → encode → write pipeline, with failover, range rejection, staleness and duplicate suppression.
 
 Design rationale: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 

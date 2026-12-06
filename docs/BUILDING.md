@@ -55,7 +55,7 @@ are applied too.
 dotnet test tests/TriGlyph.Tests/TriGlyph.Tests.csproj
 ```
 
-211 tests, all runnable on Linux. See `docs/ARCHITECTURE.md` for why they all live in
+215 tests, all runnable on Linux. See `docs/ARCHITECTURE.md` for why they all live in
 `TriGlyph.Core`.
 
 ## CI
